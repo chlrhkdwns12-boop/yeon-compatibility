@@ -576,6 +576,73 @@
     };
   }
 
+  function drawDailyCard(out) {
+    var cv = $('#dyCanvas');
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    var P = CARD_STYLES.cosmic;
+    var seedNum = parseInt(out.date.replace(/-/g, ''), 10) || 20261129;
+    var rnd = seeded(seedNum);
+
+    ctx.clearRect(0, 0, W, H);
+    P.bg(ctx, W, H, rnd);
+
+    ctx.strokeStyle = P.frame; ctx.lineWidth = 2;
+    ctx.strokeRect(54, 54, W - 108, H - 108);
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.strokeRect(72, 72, W - 144, H - 144);
+
+    var serif = '"Noto Serif CJK KR","Noto Serif KR",serif';
+    var sans = '"Noto Sans CJK KR","Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = P.seal;
+    ctx.font = '600 54px ' + serif;
+    ctx.fillText('緣', W / 2, 178);
+
+    ctx.fillStyle = P.sub;
+    ctx.font = '500 22px ' + sans;
+    ctx.fillText('오늘의 인연 한 줄 · ' + out.date, W / 2, 232);
+
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 110, 266); ctx.lineTo(W / 2 + 110, 266); ctx.stroke();
+
+    // 일진 배지
+    ctx.fillStyle = 'rgba(232,200,146,0.12)';
+    ctx.strokeStyle = 'rgba(232,200,146,0.45)';
+    ctx.lineWidth = 1.5;
+    var bw = 260, bh = 54, bx = W / 2 - bw / 2, by = 304;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 27);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = P.seal;
+    ctx.font = '500 24px ' + sans;
+    ctx.fillText('오늘 일진 · ' + out.today, W / 2, by + 35);
+
+    // 큰 한 줄 (줄바꿈)
+    ctx.fillStyle = P.name;
+    ctx.font = '600 44px ' + serif;
+    wrapText(ctx, out.big, W / 2, 464, W - 200, 64);
+
+    // 실행 조언
+    ctx.fillStyle = P.summary;
+    ctx.font = '400 28px ' + sans;
+    wrapText(ctx, out.sub, W / 2, 636, W - 220, 44);
+
+    // 하단 칩 정보
+    ctx.fillStyle = P.sub;
+    ctx.font = '400 22px ' + sans;
+    ctx.fillText(out.chips.slice(1, 3).join('  |  '), W / 2, 854);
+    ctx.fillStyle = P.seal;
+    ctx.fillText(out.chips[3] || '', W / 2, 896);
+
+    ctx.fillStyle = P.sub;
+    ctx.font = '400 20px ' + sans;
+    ctx.fillText('연(緣) — 두 사람의 인연 읽기', W / 2, 964);
+  }
+
   function computeDaily() {
     var a = parseDate($('#dyDateA').value), b = parseDate($('#dyDateB').value);
     if (!a || !b) {
@@ -594,6 +661,7 @@
     $('#dyChips').innerHTML = out.chips.map(function (t) {
       return '<span style="font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--gold);background:rgba(232,200,146,.06)">' + esc(t) + '</span>';
     }).join('');
+    drawDailyCard(out);
     $('#dyOut').classList.add('show');
   }
 
@@ -877,6 +945,22 @@
       }
       var out = dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] });
       copyText(out.text, '오늘의 문구를 복사했습니다');
+    });
+    $('#dySave').addEventListener('click', function () {
+      var a = parseDate($('#dyDateA').value), b = parseDate($('#dyDateB').value);
+      if (!a || !b) {
+        toast('먼저 두 사람의 생일을 넣고 한 줄을 만들어 주세요');
+        return;
+      }
+      var cv = $('#dyCanvas');
+      if (!cv) return;
+      var url = cv.toDataURL('image/png');
+      var link = document.createElement('a');
+      var d = new Date();
+      link.download = 'yeon-daily-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.png';
+      link.href = url;
+      link.click();
+      toast('오늘의 인연 카드를 저장했습니다');
     });
     initPuzzle();
     applyIncoming();

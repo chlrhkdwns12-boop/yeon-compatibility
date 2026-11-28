@@ -375,7 +375,11 @@
             <p class="big" id="dyBig"></p>
             <p class="small muted" id="dySub" style="margin:0 0 10px"></p>
             <div class="chips" id="dyChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-            <button class="btn ghost sm" id="dyCopy" type="button" style="margin-top:12px">오늘의 문구 복사</button>
+            <canvas id="dyCanvas" width="1080" height="1080" aria-label="오늘의 인연 한 줄 공유 카드" style="display:block;width:100%;max-width:320px;height:auto;border-radius:14px;margin-top:14px;border:1px solid var(--line)"></canvas>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn ghost sm" id="dyCopy" type="button">오늘의 문구 복사</button>
+              <button class="btn ghost sm" id="dySave" type="button">카드 이미지 저장</button>
+            </div>
           </div>
         </div>
       </div>
