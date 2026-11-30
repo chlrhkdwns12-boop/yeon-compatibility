@@ -868,8 +868,37 @@
         report.pages[7].blocks.splice(2, 0, { type: 'list', label: '이번 주 함께 이야기해 볼 질문', items: state.theme.questions });
       }
       state.compat = compat; state.report = report;
+      saveSelfA();
       renderResult(compat, report);
     });
+
+    if ($('#rememberMe')) {
+      $('#rememberMe').addEventListener('change', function () {
+        if (!this.checked) {
+          try { localStorage.removeItem('yeon.selfA'); } catch (e) {}
+        } else {
+          saveSelfA();
+        }
+      });
+    }
+    if ($('#clearFormBtn')) {
+      $('#clearFormBtn').addEventListener('click', function () {
+        ['a', 'b'].forEach(function (k) {
+          $('#' + k + 'Name').value = '';
+          $('#' + k + 'Date').value = '';
+          $('#' + k + 'Cal').value = 'solar';
+          $('#' + k + 'Time').value = '';
+          $('#' + k + 'NoTime').checked = true;
+          $('#' + k + 'Time').disabled = true;
+          $('#' + k + 'Leap').checked = false;
+          $('#' + k + 'LeapWrap').style.display = 'none';
+        });
+        if ($('#rememberMe')) $('#rememberMe').checked = false;
+        try { localStorage.removeItem('yeon.selfA'); } catch (e) {}
+        clearErr();
+        $('#aDate').focus();
+      });
+    }
 
     $('#editBtn').addEventListener('click', function () {
       document.getElementById('fateForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -963,6 +992,7 @@
       toast('오늘의 인연 카드를 저장했습니다');
     });
     initPuzzle();
+    loadSelfA();
     applyIncoming();
 
     // 스크롤 등장
@@ -972,6 +1002,42 @@
       }, { threshold: .12 });
       $$('.tool, .trust .item, .sec-head').forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
     }
+  }
+
+  function saveSelfA() {
+    var cb = $('#rememberMe');
+    if (!cb || !cb.checked) return;
+    var dateVal = ($('#aDate').value || '').trim();
+    if (!dateVal) return;
+    var payload = {
+      name: ($('#aName').value || '').trim(),
+      cal: $('#aCal').value || 'solar',
+      date: dateVal,
+      time: $('#aTime').value || '',
+      noTime: !!$('#aNoTime').checked,
+      leap: !!$('#aLeap').checked
+    };
+    try { localStorage.setItem('yeon.selfA', JSON.stringify(payload)); } catch (e) {}
+  }
+
+  function loadSelfA() {
+    if (location.search || (location.hash && location.hash.indexOf('a=') >= 0)) return;
+    var raw = '';
+    try { raw = localStorage.getItem('yeon.selfA') || ''; } catch (e) { raw = ''; }
+    if (!raw) return;
+    try {
+      var d = JSON.parse(raw);
+      if (!d || !d.date) return;
+      $('#aName').value = d.name || '';
+      $('#aCal').value = d.cal === 'lunar' ? 'lunar' : 'solar';
+      $('#aDate').value = d.date;
+      $('#aNoTime').checked = d.noTime !== false;
+      $('#aTime').disabled = $('#aNoTime').checked;
+      $('#aTime').value = $('#aNoTime').checked ? '' : (d.time || '');
+      $('#aLeapWrap').style.display = $('#aCal').value === 'lunar' ? 'flex' : 'none';
+      $('#aLeap').checked = !!d.leap;
+      if ($('#rememberMe')) $('#rememberMe').checked = true;
+    } catch (e) {}
   }
 
   function copyText(t, okMsg) {
