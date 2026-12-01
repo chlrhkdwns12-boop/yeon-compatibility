@@ -18,6 +18,9 @@
 
   var state = { rel: L.rel || '연인', rels: L.rels || null, last: null };
 
+  // 생년월일은 1930년부터 올해까지(해가 바뀌면 자동으로 늘어난다)
+  var MAX_YEAR = new Date().getFullYear();
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
@@ -54,7 +57,7 @@
     var y = +m[1], mo = +m[2], d = +m[3];
     var dt = new Date(Date.UTC(y, mo - 1, d));
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-    if (y < 1930 || y > 2026) return null;
+    if (y < 1930 || y > MAX_YEAR) return null;
     return [y, mo, d];
   }
   function readPerson(p) {
@@ -273,7 +276,7 @@
     clearErr();
     var a = readPerson('a');
     if (!a) { showErr('첫 번째 사람의 생년월일을 넣어 주세요. (예: 1992-06-12)'); return; }
-    if (a.bad) { showErr('날짜를 1992-06-12 형식으로 넣어 주세요. 1930~2026년만 계산합니다.'); return; }
+    if (a.bad) { showErr('날짜를 1992-06-12 형식으로 넣어 주세요. 1930~' + MAX_YEAR + '년만 계산합니다.'); return; }
     if (L.mode === 'single') {
       a.name = a.name || L.nameA || '나';
       var P;

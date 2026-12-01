@@ -103,7 +103,7 @@
         {
           "@type": "Question",
           "name": "음력과 윤달도 되나요?",
-          "acceptedAnswer": {"@type": "Answer", "text": "됩니다. 양력·음력과 윤달을 고를 수 있고, 음력은 1930~2050년, 양력은 1930~2026년 생년월일을 계산합니다."}
+          "acceptedAnswer": {"@type": "Answer", "text": "됩니다. 양력·음력과 윤달을 고를 수 있고, 음력은 1930~2050년, 양력은 1930년 이후 생년월일을 계산합니다."}
         },
         {
           "@type": "Question",
@@ -319,7 +319,7 @@
             <li>4장 말하지 않은 속마음</li>
             <li>5장 부딪히는 지점과 대화법</li>
             <li>6장 함께하는 재물과 일</li>
-            <li>7장 2026년 병오년의 흐름</li>
+            <li>7장 2027 정미년, 두 사람에게 오는 것</li>
             <li>8장 오래 가기 위한 세 가지 약속</li>
           </ul>
         </div>
@@ -375,6 +375,10 @@
           <div class="mini-row">
             <div class="field"><label for="dyDateA">첫 번째 사람</label><input id="dyDateA" type="text" inputmode="numeric" placeholder="1990-05-05" maxlength="10"></div>
             <div class="field"><label for="dyDateB">두 번째 사람</label><input id="dyDateB" type="text" inputmode="numeric" placeholder="1992-06-12" maxlength="10"></div>
+          </div>
+          <div class="mini-row" style="margin-top:8px">
+            <div class="field"><label for="dyNameA">이름 (선택)</label><input id="dyNameA" type="text" placeholder="카드에 넣을 이름" maxlength="10" autocomplete="off"></div>
+            <div class="field"><label for="dyNameB">이름 (선택)</label><input id="dyNameB" type="text" placeholder="카드에 넣을 이름" maxlength="10" autocomplete="off"></div>
           </div>
           <button class="btn ghost wide sm" id="dyBtn" type="button" style="margin-top:12px">오늘의 인연 한 줄 보기</button>
           <div class="out" id="dyOut">
@@ -440,7 +444,7 @@
         </details>
         <details class="qa">
           <summary>음력과 윤달도 되나요?</summary>
-          <p>됩니다. 양력·음력과 윤달을 고를 수 있고, 음력은 1930~2050년, 양력은 1930~2026년 생년월일을 계산합니다.</p>
+          <p>됩니다. 양력·음력과 윤달을 고를 수 있고, 음력은 1930~2050년, 양력은 1930년 이후 생년월일을 계산합니다.</p>
         </details>
         <details class="qa">
           <summary>마음에 들지 않으면 환불되나요?</summary>

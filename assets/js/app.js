@@ -20,6 +20,9 @@
 
   var OH_CLASS = { 목: 'oh-mok', 화: 'oh-hwa', 토: 'oh-to', 금: 'oh-geum', 수: 'oh-su' };
 
+  // 생년월일은 1930년부터 올해까지. 해가 바뀌면 자동으로 늘어난다.
+  var MAX_YEAR = new Date().getFullYear();
+
   /* ---------------- 공통 ---------------- */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -87,7 +90,7 @@
     var y = +m[1], mo = +m[2], d = +m[3];
     var dt = new Date(Date.UTC(y, mo - 1, d));
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return 'invalid';
-    if (y < 1930 || y > 2026) return 'range';
+    if (y < 1930 || y > MAX_YEAR) return 'range';
     return null;
   }
 
@@ -97,7 +100,7 @@
     var y = +m[1], mo = +m[2], d = +m[3];
     var dt = new Date(Date.UTC(y, mo - 1, d));
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-    if (y < 1930 || y > 2026) return null;
+    if (y < 1930 || y > MAX_YEAR) return null;
     return [y, mo, d];
   }
 
@@ -547,10 +550,18 @@
   var DAILY_COLOR = { 목: '푸른색', 화: '붉은색', 토: '노란색', 금: '흰색', 수: '검은색' };
   var DAILY_NUM = { 목: '3 · 8', 화: '2 · 7', 토: '5 · 10', 금: '4 · 9', 수: '1 · 6' };
 
+  // 카드에 올릴 이름은 앞뒤 공백만 다듬고 열 글자까지만 쓴다(남는 자리는 이름 없이).
+  function cardName(v) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    return s.length > 10 ? s.slice(0, 10) : s;
+  }
+  function dotted(y, m, d) { return y + '.' + pad2(m) + '.' + pad2(d); }
+
   // 두 사람의 생일과 기준 날짜(없으면 오늘)로 오늘의 인연 한 줄을 만든다. 난수 없음.
-  function dailyLine(a, b, dateStr) {
+  function dailyLine(a, b, dateStr, nameA, nameB) {
     var A = M.pillars({ name: '', y: a.y, m: a.m, d: a.d, hour: null, calendar: 'solar' });
     var B = M.pillars({ name: '', y: b.y, m: b.m, d: b.d, hour: null, calendar: 'solar' });
+    var nA = cardName(nameA), nB = cardName(nameB);
     var d = new Date();
     if (dateStr) {
       var q = parseDate(dateStr);
@@ -561,19 +572,38 @@
     var tB = toneOfKey(B.ilganOH, today.stemOH);
     var pairType = (M.compat(A, B).key.stem || {}).type || 'same';
     var dateLabel = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    var whoA = (nA ? nA + ' ' : '') + A.ilgan + '(' + A.ilganOH + ')';
+    var whoB = (nB ? nB + ' ' : '') + B.ilgan + '(' + B.ilganOH + ')';
     var chips = [
       '오늘 일진 ' + today.label + '(' + today.stemOH + ')',
-      '한 사람 ' + A.ilgan + '(' + A.ilganOH + ') · ' + TODAY_ADVICE[tA].tone,
-      '다른 사람 ' + B.ilgan + '(' + B.ilganOH + ') · ' + TODAY_ADVICE[tB].tone,
+      '한 사람 ' + whoA + ' · ' + TODAY_ADVICE[tA].tone,
+      '다른 사람 ' + whoB + ' · ' + TODAY_ADVICE[tB].tone,
       '오늘의 색 ' + DAILY_COLOR[today.stemOH] + ' · 숫자 ' + DAILY_NUM[today.stemOH]
     ];
     var big = DAILY_PAIR[pairType] || DAILY_PAIR.same;
     var sub = pairAdvice(tA, tB);
+    // 카드 위쪽에 올리는 두 사람 한 줄 — 이름이 있으면 이름과 생일을 같이.
+    var pairLine = (nA ? nA + ' · ' : '') + dotted(a.y, a.m, a.d)
+      + '   ×   ' + (nB ? nB + ' · ' : '') + dotted(b.y, b.m, b.d);
     return {
       date: dateLabel, today: today.label, big: big, sub: sub, chips: chips,
-      text: '오늘의 인연 한 줄 · ' + dateLabel + '\n' + big + '\n' + sub + '\n' + chips.join(' · ')
+      nameA: nA, nameB: nB, pairLine: pairLine, whoA: whoA, whoB: whoB,
+      text: '오늘의 인연 한 줄 · ' + dateLabel + '\n' + pairLine.replace(/\s+/g, ' ')
+        + '\n' + big + '\n' + sub + '\n' + chips.join(' · ')
         + '\n연(緣) — 두 사람의 인연 읽기'
     };
+  }
+
+  // 폭에 맞춰 글자 크기를 줄여 가며 한 줄로 그린다(이름이 길어도 카드 밖으로 나가지 않게).
+  function fitOneLine(ctx, text, maxW, size, minSize, weight, family) {
+    var s = size;
+    while (s > minSize) {
+      ctx.font = weight + ' ' + s + 'px ' + family;
+      if (ctx.measureText(text).width <= maxW) break;
+      s -= 1;
+    }
+    ctx.font = weight + ' ' + s + 'px ' + family;
+    return s;
   }
 
   function drawDailyCard(out) {
@@ -599,20 +629,28 @@
 
     ctx.fillStyle = P.seal;
     ctx.font = '600 54px ' + serif;
-    ctx.fillText('緣', W / 2, 178);
+    ctx.fillText('緣', W / 2, 160);
 
-    ctx.fillStyle = P.sub;
-    ctx.font = '500 22px ' + sans;
-    ctx.fillText('오늘의 인연 한 줄 · ' + out.date, W / 2, 232);
+    // 날짜 — 카드에서 두 번째로 눈에 들어와야 하는 줄이라 밝게
+    ctx.fillStyle = P.summary;
+    ctx.font = '500 24px ' + sans;
+    ctx.fillText('오늘의 인연 한 줄 · ' + out.date, W / 2, 216);
+
+    // 두 사람(이름 · 생일) — 밝은 미색으로 또렷하게
+    if (out.pairLine) {
+      fitOneLine(ctx, out.pairLine, W - 240, 28, 18, '600', sans);
+      ctx.fillStyle = P.name;
+      ctx.fillText(out.pairLine, W / 2, 264);
+    }
 
     ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(W / 2 - 110, 266); ctx.lineTo(W / 2 + 110, 266); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W / 2 - 130, 296); ctx.lineTo(W / 2 + 130, 296); ctx.stroke();
 
     // 일진 배지
     ctx.fillStyle = 'rgba(232,200,146,0.12)';
     ctx.strokeStyle = 'rgba(232,200,146,0.45)';
     ctx.lineWidth = 1.5;
-    var bw = 260, bh = 54, bx = W / 2 - bw / 2, by = 304;
+    var bw = 300, bh = 54, bx = W / 2 - bw / 2, by = 322;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 27);
     else ctx.rect(bx, by, bw, bh);
@@ -624,23 +662,38 @@
     // 큰 한 줄 (줄바꿈)
     ctx.fillStyle = P.name;
     ctx.font = '600 44px ' + serif;
-    wrapText(ctx, out.big, W / 2, 464, W - 200, 64);
+    wrapText(ctx, out.big, W / 2, 474, W - 200, 64);
 
     // 실행 조언
     ctx.fillStyle = P.summary;
     ctx.font = '400 28px ' + sans;
-    wrapText(ctx, out.sub, W / 2, 636, W - 220, 44);
+    wrapText(ctx, out.sub, W / 2, 648, W - 220, 44);
 
-    // 하단 칩 정보
-    ctx.fillStyle = P.sub;
-    ctx.font = '400 22px ' + sans;
-    ctx.fillText(out.chips.slice(1, 3).join('  |  '), W / 2, 854);
+    // 하단 정보 — 두 사람을 각각 한 줄씩, 이름이 있으면 이름부터
+    ctx.fillStyle = P.summary;
+    fitOneLine(ctx, out.chips[1], W - 200, 22, 16, '400', sans);
+    ctx.fillText(out.chips[1], W / 2, 838);
+    fitOneLine(ctx, out.chips[2], W - 200, 22, 16, '400', sans);
+    ctx.fillText(out.chips[2], W / 2, 878);
     ctx.fillStyle = P.seal;
-    ctx.fillText(out.chips[3] || '', W / 2, 896);
+    ctx.font = '400 22px ' + sans;
+    ctx.fillText(out.chips[3] || '', W / 2, 920);
 
-    ctx.fillStyle = P.sub;
+    ctx.fillStyle = 'rgba(245,240,232,.7)';
     ctx.font = '400 20px ' + sans;
-    ctx.fillText('연(緣) — 두 사람의 인연 읽기', W / 2, 964);
+    ctx.fillText('연(緣) — 두 사람의 인연 읽기', W / 2, 968);
+  }
+
+  // 오늘의 인연 한 줄 입력값 → 결과(보기·복사·저장이 같은 값을 쓴다)
+  function currentDaily() {
+    var a = parseDate(($('#dyDateA') || {}).value), b = parseDate(($('#dyDateB') || {}).value);
+    if (!a || !b) return null;
+    try {
+      return dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] }, null,
+        ($('#dyNameA') || {}).value, ($('#dyNameB') || {}).value);
+    } catch (err) {
+      return null;
+    }
   }
 
   function computeDaily() {
@@ -649,11 +702,9 @@
       toast('두 사람의 생년월일을 1990-05-05 형식으로 넣어 주세요');
       return;
     }
-    var out;
-    try {
-      out = dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] });
-    } catch (err) {
-      toast('날짜를 확인해 주세요. 1930~2026년 생년월일을 계산합니다');
+    var out = currentDaily();
+    if (!out) {
+      toast('날짜를 확인해 주세요. 1930~' + MAX_YEAR + '년 생년월일을 계산합니다');
       return;
     }
     $('#dyBig').textContent = out.big;
@@ -845,7 +896,7 @@
         var issue = a.bad || b.bad;
         showErr(issue === 'format' ? '생년월일을 1993-04-12 형식으로 넣어 주세요.'
           : issue === 'invalid' ? '달력에 없는 날짜입니다. 생년월일을 다시 확인해 주세요.'
-            : '1930~2026년 사이 생년월일만 계산합니다.');
+            : '1930~' + MAX_YEAR + '년 사이 생년월일만 계산합니다.');
         return;
       }
       // 이름을 비우면 '나·상대'로 부른다(공유 문구·근거 문장이 '이름 없음'으로 나오지 않게)
@@ -967,20 +1018,20 @@
     $('#ohBtn').addEventListener('click', computeToday);
     $('#dyBtn').addEventListener('click', computeDaily);
     $('#dyCopy').addEventListener('click', function () {
-      var a = parseDate($('#dyDateA').value), b = parseDate($('#dyDateB').value);
-      if (!$('#dyOut').classList.contains('show') || !a || !b) {
+      var out = $('#dyOut').classList.contains('show') ? currentDaily() : null;
+      if (!out) {
         toast('먼저 두 사람의 생일을 넣고 한 줄을 만들어 주세요');
         return;
       }
-      var out = dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] });
       copyText(out.text, '오늘의 문구를 복사했습니다');
     });
     $('#dySave').addEventListener('click', function () {
-      var a = parseDate($('#dyDateA').value), b = parseDate($('#dyDateB').value);
-      if (!a || !b) {
+      var out = currentDaily();
+      if (!out) {
         toast('먼저 두 사람의 생일을 넣고 한 줄을 만들어 주세요');
         return;
       }
+      drawDailyCard(out);
       var cv = $('#dyCanvas');
       if (!cv) return;
       var url = cv.toDataURL('image/png');
@@ -1079,7 +1130,8 @@
     applyIncoming: applyIncoming,
     inviteURL: inviteURL,
     shareMessage: shareMessage,
-    dailyLine: dailyLine
+    dailyLine: dailyLine,
+    maxYear: MAX_YEAR
   };
 
   var bound = false;

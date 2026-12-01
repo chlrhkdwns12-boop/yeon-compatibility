@@ -88,6 +88,17 @@
     '정인': '배우고 품어 안는 힘'
   };
 
+  // 세운 — 12월부터는 다가오는 해의 흐름을 7장에 담는다(1~11월은 올해).
+  // 원고가 없는 해는 가장 최근 해로 넘어간다.
+  function yearPlan(now) {
+    var d = now instanceof Date ? now : new Date();
+    var want = d.getFullYear() + (d.getMonth() >= 11 ? 1 : 0);
+    var flow = C.yearFlow || {};
+    var keys = Object.keys(flow).map(Number).sort(function (a, b) { return a - b; });
+    var year = flow[want] ? want : keys[keys.length - 1];
+    return { year: year, plan: flow[year] };
+  }
+
   function build(c, relationKey, opts) {
     opts = opts || {};
     var A = c.A, B = c.B, relKey = relationKey || '연인';
@@ -232,17 +243,19 @@
       ]
     });
 
-    /* ---------- 7장: 올해 ---------- */
+    /* ---------- 7장: 세운 ---------- */
+    var yp = yearPlan(opts.now || null);
+    var Y = yp.plan;
     pages.push({
-      no: 7, ...C.page[7], locked: true,
-      lead: '2026년은 병오(丙午)년, 불의 기운이 겹치는 해입니다.',
+      no: 7, title: Y.title, kicker: Y.kicker, locked: true,
+      lead: Y.lead,
       blocks: [
-        { type: 'p', text: C.year2026[A.ilganOH] },
-        { type: 'p', text: C.year2026[B.ilganOH] },
-        { type: 'cards', label: '월별 흐름', items: C.month2026.map(function (m) {
+        { type: 'p', text: Y.texts[A.ilganOH] },
+        { type: 'p', text: Y.texts[B.ilganOH] },
+        { type: 'cards', label: '월별 흐름', items: Y.months.map(function (m) {
           return { title: m.range, text: m.text };
         }) },
-        { type: 'p', text: rel.label + ' 사이로 보면, 올해는 ' + (c.score >= 72 ? '관계의 진도가 실제로 앞으로 나가는 해' : '서로의 속도를 확인하는 해') + '입니다. ' + (negFactors.length ? '특히 ' + negFactors[0].label + '에서 올해 온도차가 크게 드러나니, 그 지점만 미리 알고 있어도 한 번의 큰 다툼을 줄일 수 있습니다.' : '큰 충돌 없이 지나가지만, 그 조용함을 무관심으로 착각하지 마세요.') }
+        { type: 'p', text: rel.label + ' 사이로 보면, ' + yp.year + '년은 ' + (c.score >= 72 ? '관계의 진도가 실제로 앞으로 나가는 해' : '서로의 속도를 확인하는 해') + '입니다. ' + (negFactors.length ? '특히 ' + negFactors[0].label + '에서 두 사람의 온도차가 크게 드러나니, 그 지점만 미리 알고 있어도 한 번의 큰 다툼을 줄일 수 있습니다.' : '큰 충돌 없이 지나가지만, 그 조용함을 무관심으로 착각하지 마세요.') }
       ]
     });
 
@@ -298,6 +311,6 @@
       ohS: root.ManSe.STEM_OH[pl.stem], ohB: root.ManSe.BRANCH_OH[pl.branch] };
   }
 
-  root.Report = { build: build, band: band, ohLine: ohLine, hash: hash };
+  root.Report = { build: build, band: band, ohLine: ohLine, hash: hash, yearPlan: yearPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Report;
 })(typeof window !== 'undefined' ? window : globalThis);
