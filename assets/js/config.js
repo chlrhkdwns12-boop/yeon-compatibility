@@ -12,11 +12,11 @@ window.YEON_CONFIG = {
   // 가격 옆 짧은 표기 (결과지 잠금 카드 등 좁은 자리)
   priceShort: '5,000원',
   // 크몽 상품 주소 — 등록·승인 뒤 이 한 줄만 채우면 바로 연결된다.
-  kmongUrl: '',
+  kmongUrl: 'https://kmong.com/gig/880760',
   // 크몽 판매자 아이디(안내 문구에만 쓰임)
   kmongSeller: '연(緣)',
   // 결과지 버전 표기 (스모크 테스트가 이 값을 읽는다)
   version: 'v2026.11.27',
   // 갱신일
-  updated: '2026-11-27'
+  updated: '2026-12-03'
 };

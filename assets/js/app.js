@@ -684,16 +684,57 @@
     ctx.fillText('연(緣) — 두 사람의 인연 읽기', W / 2, 968);
   }
 
+  var dySelectedDate = null;
+
   // 오늘의 인연 한 줄 입력값 → 결과(보기·복사·저장이 같은 값을 쓴다)
-  function currentDaily() {
+  function currentDaily(dateOverride) {
     var a = parseDate(($('#dyDateA') || {}).value), b = parseDate(($('#dyDateB') || {}).value);
     if (!a || !b) return null;
     try {
-      return dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] }, null,
+      return dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] },
+        dateOverride !== undefined ? dateOverride : dySelectedDate,
         ($('#dyNameA') || {}).value, ($('#dyNameB') || {}).value);
     } catch (err) {
       return null;
     }
+  }
+
+  function renderDailyView(out) {
+    $('#dyBig').textContent = out.big;
+    $('#dySub').textContent = out.sub;
+    $('#dyChips').innerHTML = out.chips.map(function (t) {
+      return '<span style="font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--gold);background:rgba(232,200,146,.06)">' + esc(t) + '</span>';
+    }).join('');
+    drawDailyCard(out);
+  }
+
+  function renderDailyWeek(a, b, nameA, nameB) {
+    var box = $('#dyWeek');
+    if (!box) return;
+    var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+    var base = new Date();
+    var html = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      var ds = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      var dOut = dailyLine({ y: a[0], m: a[1], d: a[2] }, { y: b[0], m: b[1], d: b[2] }, ds, nameA, nameB);
+      var lbl = i === 0 ? '오늘' : (WEEKDAYS[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate());
+      var active = (dySelectedDate === ds) || (!dySelectedDate && i === 0);
+      var st = active
+        ? 'font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--gold);background:rgba(232,200,146,.18);color:#f5f0e8;cursor:pointer'
+        : 'font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer';
+      html.push('<button type="button" class="dy-day-btn" data-date="' + ds + '" aria-pressed="' + (active ? 'true' : 'false') + '" style="' + st + '">' + esc(lbl + ' · ' + dOut.today) + '</button>');
+    }
+    box.innerHTML = html.join('');
+    box.querySelectorAll('.dy-day-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        dySelectedDate = btn.getAttribute('data-date');
+        var nextOut = currentDaily(dySelectedDate);
+        if (!nextOut) return;
+        renderDailyView(nextOut);
+        renderDailyWeek(a, b, nameA, nameB);
+      });
+    });
   }
 
   function computeDaily() {
@@ -702,17 +743,14 @@
       toast('두 사람의 생년월일을 1990-05-05 형식으로 넣어 주세요');
       return;
     }
-    var out = currentDaily();
+    dySelectedDate = null;
+    var out = currentDaily(null);
     if (!out) {
       toast('날짜를 확인해 주세요. 1930~' + MAX_YEAR + '년 생년월일을 계산합니다');
       return;
     }
-    $('#dyBig').textContent = out.big;
-    $('#dySub').textContent = out.sub;
-    $('#dyChips').innerHTML = out.chips.map(function (t) {
-      return '<span style="font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--gold);background:rgba(232,200,146,.06)">' + esc(t) + '</span>';
-    }).join('');
-    drawDailyCard(out);
+    renderDailyWeek(a, b, ($('#dyNameA') || {}).value, ($('#dyNameB') || {}).value);
+    renderDailyView(out);
     $('#dyOut').classList.add('show');
   }
 
