@@ -116,6 +116,8 @@
 }
 .ltable-wrap{overflow-x:auto;margin:6px 0 14px;border:1px solid var(--line-soft);border-radius:12px}
 table.ltable{width:100%;border-collapse:collapse;font-size:12.5px;min-width:420px}
+table.ltable.narrow{min-width:0}
+table.ltable.narrow th,table.ltable.narrow td{padding:9px 8px}
 table.ltable th,table.ltable td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top;color:#CFC8DA;word-break:keep-all}
 table.ltable th{font-size:11px;letter-spacing:.06em;color:var(--gold);background:rgba(232,200,146,.06);font-weight:600;white-space:nowrap}
 table.ltable tr:last-child td{border-bottom:0}
