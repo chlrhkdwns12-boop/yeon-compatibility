@@ -141,7 +141,9 @@
       + '<div class="next">'
       + '<a class="btn primary" href="index.html?rel=' + encodeURIComponent(state.rel) + '#fateForm" data-go="1">이 결과로 8장 결과지 보기 <span aria-hidden="true">→</span></a>'
       + '<button class="btn ghost" type="button" id="landShare">공유 문구 복사</button>'
-      + '</div>';
+      + '</div>'
+      + '<p class="next-note">지금 보이는 결과가 <b>첫 장(무료)</b>입니다. 2~8장(기질·끌리는 이유·부딪히는 지점·2027년 흐름·약속)은 이어서 볼 수 있고, 전체는 A4 10면 PDF <b>5,000원</b>입니다.'
+      + '<span>공유 문구에는 점수와 링크만 담기고, 생년월일은 담기지 않습니다.</span></p>';
     out.classList.add('show');
     state.last = {
       kind: 'pair',
@@ -210,7 +212,9 @@
       + '<div class="next">'
       + '<a class="btn primary" href="index.html#fateForm" data-go="1">이 생일로 궁합 보기 <span aria-hidden="true">→</span></a>'
       + '<button class="btn ghost" type="button" id="landShare">공유 문구 복사</button>'
-      + '</div>';
+      + '</div>'
+      + '<p class="next-note">여기까지는 <b>무료</b> 계산입니다. 이 생일로 두 사람 궁합을 보면 <b>첫 장은 무료</b>, 전체 8장은 A4 10면 PDF <b>5,000원</b>입니다.'
+      + '<span>공유 문구에는 일주와 링크만 담기고, 생년월일은 담기지 않습니다.</span></p>';
     out.classList.add('show');
     state.last = {
       kind: 'single',
@@ -227,7 +231,7 @@
   }
   function copyText(t) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(t).then(function () { toast('공유 문구를 복사했습니다'); },
+      navigator.clipboard.writeText(t).then(function () { toast('공유 문구를 복사했습니다 — 카카오톡이나 문자에 붙여넣으세요'); },
         function () { fallbackCopy(t); });
     } else fallbackCopy(t);
   }
@@ -235,7 +239,7 @@
     var ta = document.createElement('textarea');
     ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); toast('공유 문구를 복사했습니다'); }
+    try { document.execCommand('copy'); toast('공유 문구를 복사했습니다 — 카카오톡이나 문자에 붙여넣으세요'); }
     catch (e) { toast('복사할 수 없습니다. 주소를 직접 복사해 주세요.'); }
     ta.remove();
   }
