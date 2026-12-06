@@ -62,6 +62,49 @@
     return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
   }
 
+  /* ---------- 양력 → 음력 ---------- */
+  // 표(LUNAR_DATA)는 음력 해마다 양력 설날(ny)과 12~13개 달의 길이(len)를 담고 있다.
+  //   양력 날짜가 든 음력 해를 찾고, 그 해의 달을 앞에서부터 더해 가며 어느 달인지 가린다.
+  function lunarMonths(info) {
+    var months = [], i;
+    for (i = 1; i <= 12; i++) {
+      months.push({ m: i, leap: false });
+      if (info.leap === i) months.push({ m: i, leap: true });
+    }
+    return months;
+  }
+  function fromJdn(J) {
+    var a = J + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4);
+    var d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4), m = Math.floor((5 * e + 2) / 153);
+    return { y: 100 * b + d - 4800 + Math.floor(m / 10),
+      m: m + 3 - 12 * Math.floor(m / 10), d: e - Math.floor((153 * m + 2) / 5) + 1 };
+  }
+  function solarToLunar(sy, sm, sd) {
+    var D = root.LUNAR_DATA;
+    if (!D) return null;
+    var target = jdn(sy, sm, sd);
+    var keys = Object.keys(D).map(Number).sort(function (a, b) { return a - b; });
+    var ly = null, i, p;
+    for (i = 0; i < keys.length; i++) {
+      p = D[keys[i]].ny.split('-').map(Number);
+      if (jdn(p[0], p[1], p[2]) <= target) ly = keys[i]; else break;
+    }
+    if (ly === null) return null;
+    var info = D[ly];
+    var months = lunarMonths(info);
+    p = info.ny.split('-').map(Number);
+    var cur = jdn(p[0], p[1], p[2]), k, len;
+    for (k = 0; k < months.length; k++) {
+      len = info.len[k];
+      if (target < cur + len) {
+        return { y: ly, m: months[k].m, d: target - cur + 1, leap: months[k].leap, monthLen: len,
+          monthFirst: fromJdn(cur), monthLast: fromJdn(cur + len - 1) };
+      }
+      cur += len;
+    }
+    return null;
+  }
+
   /* ---------- 절기 조회 ---------- */
   function termDate(y, name) {
     var rows = root.JEOLGI_DATA[y];
@@ -382,7 +425,7 @@
   var API = {
     STEM: STEM, STEM_H: STEM_H, BRANCH: BRANCH, BRANCH_H: BRANCH_H, OH: OH, OH_H: OH_H,
     STEM_OH: STEM_OH, BRANCH_OH: BRANCH_OH, ANIMAL: ANIMAL, BRANCH_MAIN: BRANCH_MAIN,
-    lunarToSolar: lunarToSolar, termDate: termDate, termTime: termTime,
+    lunarToSolar: lunarToSolar, solarToLunar: solarToLunar, termDate: termDate, termTime: termTime,
     pillars: pillars, compat: compat, tenGod: tenGod, branchRelation: branchRelation,
     stemRelation: stemRelation, todayPillar: todayPillar, monthSeason: monthSeason,
     toLabel: toLabel, toHanja: toHanja, jdn: jdn, DAY_OFFSET: DAY_OFFSET,

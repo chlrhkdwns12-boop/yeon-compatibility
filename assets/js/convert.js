@@ -1,0 +1,273 @@
+/* ============================================================
+ * convert.js — lunar-solar.html 음력 ↔ 양력 변환기
+ * ------------------------------------------------------------
+ * index.html·landing.js 와 같은 만세력 엔진(engine.js)을 그대로 쓴다.
+ *   - 음력 → 양력: ManSe.lunarToSolar(연, 월, 일, 윤달)
+ *   - 양력 → 음력: ManSe.solarToLunar(연, 월, 일)
+ *   - 변환한 날의 만세력 기둥(년·월·일)·띠·일간 오행은 ManSe.pillars()
+ * 입력한 날짜는 이 브라우저 안에서만 계산하고 어디에도 보내지 않는다.
+ * 궁합으로 넘길 때는 sessionStorage 한 칸(yeon.prefill)만 쓴다(주소에 생년월일 없음).
+ * ============================================================ */
+(function () {
+  'use strict';
+  var M = window.ManSe;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var OH_CLASS = { 목: 'oh-mok', 화: 'oh-hwa', 토: 'oh-to', 금: 'oh-geum', 수: 'oh-su' };
+  var MIN_Y = 1930, MAX_Y = 2050;
+
+  var state = { mode: 'l2s', last: null };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(o) { return o.y + '-' + pad2(o.m) + '-' + pad2(o.d); }
+  function weekday(y, m, d) { return WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; }
+  function showErr(msg) {
+    var e = $('#convErr');
+    if (!e) return;
+    e.textContent = msg;
+    e.classList.add('show');
+    // 앞서 나온 결과가 남아 있으면 오해를 준다 — 오류일 때는 결과를 접는다
+    var out = $('#convOut');
+    if (out) { out.classList.remove('show'); out.innerHTML = ''; }
+    state.last = null;
+  }
+  function clearErr() { var e = $('#convErr'); if (e) e.classList.remove('show'); }
+
+  function bindDateInput(el) {
+    if (!el) return;
+    el.addEventListener('input', function () {
+      var v = el.value.replace(/[^0-9]/g, '').slice(0, 8);
+      if (v.length > 6) el.value = v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6);
+      else if (v.length > 4) el.value = v.slice(0, 4) + '-' + v.slice(4);
+      else el.value = v;
+    });
+  }
+  function parseDate(val) {
+    var m = /^(\d{4})[-.\/ ]?(\d{1,2})[-.\/ ]?(\d{1,2})$/.exec(String(val || '').trim());
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    if (y < MIN_Y || y > MAX_Y) return null;
+    return [y, mo, d];
+  }
+
+  /* 음력 달의 길이(29/30일) — 1일을 양력으로 바꾼 뒤 되돌려 그 달의 길이를 읽는다 */
+  function lunarMonthLen(y, m, leap) {
+    var first = M.lunarToSolar(y, m, 1, leap);
+    if (!first) return null;
+    var back = M.solarToLunar(first.y, first.m, first.d);
+    return back ? back.monthLen : null;
+  }
+
+  /* ---------------- 결과 ---------------- */
+  /* 그 음력 해에 윤달이 있는지 — 카드에 "윤달 없음 / 윤6월 있음"으로 적는다 */
+  function yearLeapNote(y) {
+    var D = window.LUNAR_DATA && window.LUNAR_DATA[y];
+    if (!D) return '';
+    return D.leap ? ' · 윤' + D.leap + '월 있음' : ' · 윤달 없음';
+  }
+
+  function pillarsLine(solar) {
+    var p = M.pillars({ name: 'x', y: solar.y, m: solar.m, d: solar.d, hour: null, calendar: 'solar' });
+    return {
+      year: M.toLabel(p.year) + '(' + M.toHanja(p.year) + ')',
+      month: M.toLabel(p.month) + '(' + M.toHanja(p.month) + ')',
+      day: M.toLabel(p.day) + '(' + M.toHanja(p.day) + ')',
+      animal: p.animal,
+      ilgan: p.ilgan,
+      ilganOH: p.ilganOH,
+      season: M.monthSeason(p.month.branch)
+    };
+  }
+
+  function render(conv) {
+    var out = $('#convOut');
+    var pl = pillarsLine(conv.solar);
+    // who-card 안의 <b> 는 block 으로 잡혀 줄을 끊으므로, 카드 문구에는 글자만 넣는다
+    var lunarText = conv.lunar.y + '년 ' + (conv.lunar.leap ? '윤' : '') + conv.lunar.m + '월 '
+      + conv.lunar.d + '일';
+    var solarText = conv.solar.y + '년 ' + conv.solar.m + '월 ' + conv.solar.d + '일 (' + weekday(conv.solar.y, conv.solar.m, conv.solar.d) + ')';
+    var big = state.mode === 'l2s' ? solarText : '음력 ' + lunarText;
+
+    out.innerHTML =
+      '<div class="top"><div><p class="grade">' + big + '</p>'
+      + '<p class="who">' + (state.mode === 'l2s' ? '음력 ' + lunarText + '에서 바꾼 양력 날짜' : '양력 ' + iso(conv.solar) + '에 해당하는 음력 날짜') + '</p></div></div>'
+      + '<div class="duo">'
+      + '<div class="who-card"><b>양력</b><div class="il">' + esc(solarText) + '<br>' + esc(iso(conv.solar)) + '</div>'
+      + '<div class="oh">' + esc(pl.year) + '년 · ' + esc(pl.month) + '월</div></div>'
+      + '<div class="who-card"><b>음력</b><div class="il">' + esc(lunarText) + (conv.lunar.leap ? ' · 윤달' : '')
+      + ' · 그 달은 ' + conv.lunar.monthLen + '일까지</div>'
+      + '<div class="oh">' + esc('음력 ' + conv.lunar.y + '년' + yearLeapNote(conv.lunar.y)) + '</div></div>'
+      + '</div>'
+      + '<div class="facs">'
+      + '<div class="fac"><span><b>년주</b> ' + esc(pl.year) + '</span><span class="pt">' + esc(pl.animal) + '띠</span></div>'
+      + '<div class="fac"><span><b>월주</b> ' + esc(pl.month) + '</span><span class="pt">' + esc(pl.season) + '</span></div>'
+      + '<div class="fac"><span><b>일주</b> ' + esc(pl.day) + '</span><span class="pt">일간 ' + esc(pl.ilgan) + ' · ' + esc(pl.ilganOH) + '</span></div>'
+      + '</div>'
+      + '<p class="next-note" style="margin:0 0 10px">해는 입춘, 달은 12절로 가릅니다. 태어난 시간을 넣으면 월·시가 더 정확해집니다.</p>'
+      + '<div class="next">'
+      + '<a class="btn primary" href="index.html#fateForm" data-go="1">이 생일로 궁합 보기 <span aria-hidden="true">→</span></a>'
+      + '<button class="btn ghost" type="button" id="convShare">공유 문구 복사</button>'
+      + '</div>'
+      + '<p class="next-note">여기까지는 <b>무료</b> 변환입니다. 이 생일로 두 사람 궁합을 보면 <b>첫 장은 무료</b>, 전체 8장은 A4 10면 PDF <b>5,000원</b>입니다.'
+      + '<span>공유 문구에는 날짜와 링크만 담기고, 이름은 담기지 않습니다.</span></p>';
+    out.classList.add('show');
+
+    state.last = {
+      kind: 'convert',
+      text: '음력 ' + conv.lunar.y + '년 ' + (conv.lunar.leap ? '윤' : '')
+        + conv.lunar.m + '월 ' + conv.lunar.d + '일 = 양력 ' + iso(conv.solar)
+        + ' (' + weekday(conv.solar.y, conv.solar.m, conv.solar.d) + ') · ' + pl.animal + '띠'
+        + '\n연(緣)에서 음력·양력 변환해 봤어. 너도 해볼래?'
+    };
+    wire();
+  }
+
+  /* ---------------- 변환 ---------------- */
+  function run(scroll) {
+    clearErr();
+    var el = $('#convDate');
+    var date = parseDate(el ? el.value : '');
+    if (!date) {
+      showErr('날짜를 1990-05-05 형식으로 넣어 주세요. 음력·양력 모두 ' + MIN_Y + '~' + MAX_Y + '년을 계산합니다.');
+      return;
+    }
+    var y = date[0], m = date[1], d = date[2];
+
+    if (state.mode === 'l2s') {
+      var leap = !!($('#convLeap') && $('#convLeap').checked);
+      var D = window.LUNAR_DATA && window.LUNAR_DATA[y];
+      if (!D) {
+        showErr('음력 ' + y + '년은 표에 없습니다. 음력은 ' + MIN_Y + '~' + MAX_Y + '년까지 계산합니다.');
+        return;
+      }
+      if (leap && D.leap !== m) {
+        showErr(y + '년에는 윤' + m + '월이 없습니다. ' + (D.leap ? '이 해의 윤달은 윤' + D.leap + '월입니다.' : '이 해에는 윤달이 없습니다.'));
+        return;
+      }
+      var len = lunarMonthLen(y, m, leap);
+      if (len && d > len) {
+        showErr('음력 ' + y + '년 ' + (leap ? '윤' : '') + m + '월은 ' + len + '일까지입니다. 30일이 없는 달이 있습니다.');
+        return;
+      }
+      var solar = M.lunarToSolar(y, m, d, leap);
+      if (!solar) {
+        showErr('음력 ' + y + '-' + m + '-' + d + '을 양력으로 바꿀 수 없습니다. 날짜를 확인해 주세요.');
+        return;
+      }
+      var back = M.solarToLunar(solar.y, solar.m, solar.d);
+      render({ solar: solar, lunar: back || { y: y, m: m, d: d, leap: leap, monthLen: len || 0 } });
+    } else {
+      if (y === MIN_Y && (m < 1 || (m === 1 && d < 30))) {
+        showErr('양력 ' + MIN_Y + '년 1월 30일 이전은 음력 표(' + MIN_Y + '년 설날부터)에 없습니다.');
+        return;
+      }
+      var lunar = M.solarToLunar(y, m, d);
+      if (!lunar) {
+        showErr('양력 ' + y + '-' + m + '-' + d + '을 음력으로 바꿀 수 없습니다. 날짜를 확인해 주세요.');
+        return;
+      }
+      render({ solar: { y: y, m: m, d: d }, lunar: lunar });
+    }
+    if (scroll) {
+      var out = $('#convOut');
+      if (out) setTimeout(function () { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    }
+  }
+
+  /* ---------------- 공유·이동 ---------------- */
+  function shareURL() {
+    return location.origin + location.pathname + '?utm_source=share&utm_medium=msg';
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast('공유 문구를 복사했습니다 — 카카오톡이나 문자에 붙여넣으세요'); },
+        function () { fallbackCopy(t); });
+    } else fallbackCopy(t);
+  }
+  function fallbackCopy(t) {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('공유 문구를 복사했습니다 — 카카오톡이나 문자에 붙여넣으세요'); }
+    catch (e) { toast('복사할 수 없습니다. 주소를 직접 복사해 주세요.'); }
+    ta.remove();
+  }
+  function toast(msg) {
+    var d = document.createElement('div');
+    d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(20,16,36,.96);border:1px solid rgba(232,200,146,.4);color:#F3EEE7;padding:11px 18px;border-radius:12px;font-size:13px;z-index:99;max-width:86vw;text-align:center';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2400);
+  }
+  /* 입력한 날짜를 궁합 입력으로 넘긴다 — 음력·윤달 체크도 그대로 */
+  function prefill() {
+    var el = $('#convDate');
+    var date = parseDate(el ? el.value : '');
+    if (!date) return;
+    var lunar = state.mode === 'l2s';
+    var data = {
+      a: { name: '', y: date[0], m: date[1], d: date[2], hour: null, minute: 0,
+           calendar: lunar ? 'lunar' : 'solar', leap: lunar && !!($('#convLeap') && $('#convLeap').checked) },
+      rel: '연인'
+    };
+    try { sessionStorage.setItem('yeon.prefill', JSON.stringify(data)); } catch (e) { /* 저장소를 막은 브라우저 */ }
+  }
+  function wire() {
+    var sh = $('#convShare');
+    if (sh) sh.addEventListener('click', function () {
+      if (state.last) copyText(state.last.text + '\n' + shareURL());
+    });
+    $$('[data-go]').forEach(function (a) {
+      if (a.getAttribute('data-wired') === '1') return;
+      a.setAttribute('data-wired', '1');
+      a.addEventListener('click', prefill);
+    });
+  }
+
+  /* ---------------- 모드 전환 ---------------- */
+  function setMode(mode) {
+    state.mode = mode === 's2l' ? 's2l' : 'l2s';
+    $$('#convMode .rel').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === state.mode));
+    });
+    var wrap = $('#convLeapWrap');
+    if (wrap) wrap.style.display = state.mode === 'l2s' ? 'flex' : 'none';
+    var lb = $('#convBtnLabel');
+    if (lb) lb.textContent = state.mode === 'l2s' ? '양력으로 바꾸기' : '음력으로 바꾸기';
+    var ph = $('#convDate');
+    if (ph) ph.placeholder = state.mode === 'l2s' ? '음력 생일 예: 1990-05-05' : '양력 생일 예: 1990-05-28';
+    clearErr();
+  }
+
+  function boot() {
+    setMode('l2s');
+    bindDateInput($('#convDate'));
+    $$('#convMode .rel').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setMode(b.getAttribute('data-mode'));
+        if ($('#convDate') && $('#convDate').value) run(false);
+      });
+    });
+    var btn = $('#convBtn');
+    if (btn) btn.addEventListener('click', function () { run(true); });
+    var f = $('#convForm');
+    if (f) f.addEventListener('submit', function (e) { e.preventDefault(); run(true); });
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.get('date')) { $('#convDate').value = q.get('date'); if (q.get('mode') === 's2l') setMode('s2l'); run(false); }
+    } catch (e) { /* 구형 브라우저 */ }
+    wire();
+    window.__CONV__ = { ready: true, run: run, state: state };
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
+})();
