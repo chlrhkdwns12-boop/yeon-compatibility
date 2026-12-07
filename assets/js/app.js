@@ -289,81 +289,11 @@
   }
 
   /* ---------------- 공유 카드 ---------------- */
-  function seeded(seed) {
-    var s = seed % 2147483647; if (s <= 0) s += 2147483646;
-    return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-  }
+  /* 난수·디자인 3종은 assets/js/card.js 한 곳에 있다(변환기 카드와 같은 값을 쓴다) */
+  var YC = window.YeonCard || {};
+  var seeded = YC.seeded;
+  var CARD_STYLES = YC.styles || {};
 
-  /* 공유 카드 디자인 3종 — 같은 계산 결과를 '우주빛 / 한지 / 먹빛'으로 다르게 담는다 */
-  var CARD_STYLES = {
-    cosmic: {
-      bg: function (ctx, W, H, rnd) {
-        var g = ctx.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, '#0B0918'); g.addColorStop(.45, '#151030'); g.addColorStop(1, '#0A0816');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        var rg = ctx.createRadialGradient(W * .78, H * .12, 0, W * .78, H * .12, W * .9);
-        rg.addColorStop(0, 'rgba(150,120,255,.35)'); rg.addColorStop(1, 'rgba(150,120,255,0)');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-        var rg2 = ctx.createRadialGradient(W * .2, H * .95, 0, W * .2, H * .95, W * .8);
-        rg2.addColorStop(0, 'rgba(199,154,85,.22)'); rg2.addColorStop(1, 'rgba(199,154,85,0)');
-        ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H);
-        for (var i = 0; i < 90; i++) {
-          var x = rnd() * W, y = rnd() * H, r = rnd() * 1.9 + .5;
-          ctx.fillStyle = 'rgba(255,255,255,' + (rnd() * .5 + .25).toFixed(2) + ')';
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        }
-      },
-      frame: 'rgba(232,200,146,.45)', frame2: 'rgba(232,200,146,.16)',
-      seal: '#E8C892', name: '#F5F0E8', sub: 'rgba(245,240,232,.55)',
-      track: 'rgba(255,255,255,.12)', ring1: '#F2D7A6', ring2: '#C79A55',
-      score: '#E8C892', summary: 'rgba(245,240,232,.82)', kw: 'rgba(232,200,146,.9)',
-      foot: 'rgba(245,240,232,.45)', foot2: 'rgba(245,240,232,.3)'
-    },
-    hanji: {
-      bg: function (ctx, W, H, rnd) {
-        var g = ctx.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, '#FAF4E6'); g.addColorStop(.55, '#F3E7D0'); g.addColorStop(1, '#EADBBC');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        var rg = ctx.createRadialGradient(W * .5, H * .04, 0, W * .5, H * .04, W * .92);
-        rg.addColorStop(0, 'rgba(255,255,255,.6)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-        var rg2 = ctx.createRadialGradient(W * .5, H * 1.02, 0, W * .5, H * 1.02, W * .8);
-        rg2.addColorStop(0, 'rgba(198,158,96,.2)'); rg2.addColorStop(1, 'rgba(198,158,96,0)');
-        ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H);
-        // 한지 섬유결 — 짧고 옅은 결을 흩뿌린다
-        for (var i = 0; i < 300; i++) {
-          var x = rnd() * W, y = rnd() * H;
-          ctx.fillStyle = 'rgba(140,108,64,' + (rnd() * .07 + .02).toFixed(3) + ')';
-          ctx.fillRect(x, y, rnd() * 28 + 4, .9);
-        }
-      },
-      frame: 'rgba(150,112,58,.52)', frame2: 'rgba(150,112,58,.24)',
-      seal: '#A8792F', name: '#2B2318', sub: 'rgba(43,35,24,.58)',
-      track: 'rgba(43,35,24,.13)', ring1: '#C08A3C', ring2: '#8A5F22',
-      score: '#8A5F22', summary: 'rgba(43,35,24,.8)', kw: '#8A5F22',
-      foot: 'rgba(43,35,24,.5)', foot2: 'rgba(43,35,24,.35)'
-    },
-    ink: {
-      bg: function (ctx, W, H, rnd) {
-        ctx.fillStyle = '#0A0A0C'; ctx.fillRect(0, 0, W, H);
-        var rg = ctx.createRadialGradient(W * .5, H * .34, 0, W * .5, H * .34, W * .78);
-        rg.addColorStop(0, 'rgba(255,252,244,.07)'); rg.addColorStop(1, 'rgba(255,252,244,0)');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-        // 먹의 붓결 — 아주 옅은 세로 결
-        for (var i = 0; i < 14; i++) {
-          var x = W * .1 + rnd() * W * .8;
-          ctx.strokeStyle = 'rgba(255,252,244,' + (rnd() * .03 + .01).toFixed(3) + ')';
-          ctx.lineWidth = rnd() * 3 + 1;
-          ctx.beginPath(); ctx.moveTo(x, H * .06); ctx.lineTo(x + (rnd() - .5) * 16, H * .94); ctx.stroke();
-        }
-      },
-      frame: 'rgba(239,231,214,.5)', frame2: 'rgba(239,231,214,.14)',
-      seal: '#F4F1EA', name: '#F4F1EA', sub: 'rgba(244,241,234,.5)',
-      track: 'rgba(255,255,255,.1)', ring1: '#EDE5D4', ring2: '#988C74',
-      score: '#F4F1EA', summary: 'rgba(244,241,234,.76)', kw: 'rgba(233,226,210,.82)',
-      foot: 'rgba(244,241,234,.42)', foot2: 'rgba(244,241,234,.26)'
-    }
-  };
   var cardStyle = 'cosmic';
   try {
     var savedStyle = localStorage.getItem('yeon.cardStyle');

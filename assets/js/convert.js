@@ -18,6 +18,12 @@
   var MIN_Y = 1930, MAX_Y = 2050;
 
   var state = { mode: 'l2s', last: null };
+  // 카드 디자인 — index.html의 궁합 카드와 같은 선택을 기억한다
+  var cardStyle = 'cosmic';
+  try {
+    var savedStyle = localStorage.getItem('yeon.cardStyle');
+    if (savedStyle && window.YeonCard && window.YeonCard.styles[savedStyle]) cardStyle = savedStyle;
+  } catch (e) { /* 저장소를 막은 브라우저는 기본값으로 */ }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -117,7 +123,22 @@
       + '<button class="btn ghost" type="button" id="convShare">공유 문구 복사</button>'
       + '</div>'
       + '<p class="next-note">여기까지는 <b>무료</b> 변환입니다. 이 생일로 두 사람 궁합을 보면 <b>첫 장은 무료</b>, 전체 8장은 A4 10면 PDF <b>5,000원</b>입니다.'
-      + '<span>공유 문구에는 날짜와 링크만 담기고, 이름은 담기지 않습니다.</span></p>';
+      + '<span>공유 문구에는 날짜와 링크만 담기고, 이름은 담기지 않습니다.</span></p>'
+      + '<div class="conv-card">'
+      + '<p class="conv-card-cap"><b>변환 결과 카드</b> — 저장해 두거나, 보내면 받은 사람도 같은 날짜 변환을 바로 봅니다.</p>'
+      + '<div class="card-styles" id="convCardStyles" role="group" aria-label="카드 디자인">'
+      + ['cosmic:우주빛', 'hanji:한지', 'ink:먹빛'].map(function (p) {
+        var v = p.split(':');
+        return '<button type="button" class="card-style" data-style="' + v[0] + '" aria-pressed="'
+          + (cardStyle === v[0]) + '">' + v[1] + '</button>';
+      }).join('')
+      + '</div>'
+      + '<div class="share-canvas-wrap conv-canvas-wrap"><canvas id="convCanvas" width="1080" height="1350" aria-label="음력·양력 변환 결과 카드"></canvas></div>'
+      + '<div class="share-actions" style="margin-top:10px">'
+      + '<button class="btn ghost sm" id="convSave" type="button">이미지로 저장</button>'
+      + '<button class="btn ghost sm" id="convImgShare" type="button">카톡으로 보내기</button>'
+      + '</div>'
+      + '</div>';
     out.classList.add('show');
 
     state.last = {
@@ -125,9 +146,92 @@
       text: '음력 ' + conv.lunar.y + '년 ' + (conv.lunar.leap ? '윤' : '')
         + conv.lunar.m + '월 ' + conv.lunar.d + '일 = 양력 ' + iso(conv.solar)
         + ' (' + weekday(conv.solar.y, conv.solar.m, conv.solar.d) + ') · ' + pl.animal + '띠'
-        + '\n연(緣)에서 음력·양력 변환해 봤어. 너도 해볼래?'
+        + '\n연(緣) 음력·양력 변환기 — 링크를 누르면 같은 날짜 변환이 바로 열립니다.'
     };
+    state.conv = conv;
+    state.pl = pl;
+    drawCard();
     wire();
+  }
+
+  /* ---------------- 변환 결과 카드 ---------------- */
+  function cardData() {
+    var conv = state.conv, pl = state.pl;
+    if (!conv || !pl) return null;
+    var wd = weekday(conv.solar.y, conv.solar.m, conv.solar.d);
+    var lunarText = conv.lunar.y + '년 ' + (conv.lunar.leap ? '윤' : '') + conv.lunar.m + '월 ' + conv.lunar.d + '일';
+    var solarText = conv.solar.y + '년 ' + conv.solar.m + '월 ' + conv.solar.d + '일 (' + wd + ')';
+    var monthLen = conv.lunar.monthLen ? '그 달은 ' + conv.lunar.monthLen + '일까지' : '';
+    var leapNote = yearLeapNote(conv.lunar.y).replace(/^ · /, '');
+    var d = {
+      style: cardStyle,
+      seed: conv.solar.y * 10000 + conv.solar.m * 100 + conv.solar.d,
+      rows: [
+        { k: '년주', v: pl.year, note: pl.animal + '띠' },
+        { k: '월주', v: pl.month, note: pl.season },
+        { k: '일주', v: pl.day, note: '일간 ' + pl.ilgan + ' · ' + pl.ilganOH }
+      ],
+      foot: '연(緣) · 음력·양력 변환기',
+      foot2: '무료 · 가입 없음 · 브라우저에서만 계산'
+    };
+    d.lunarNote = [monthLen, leapNote].filter(Boolean).join(' · ');
+    if (state.mode === 'l2s') {
+      d.label = '음력 → 양력 변환';
+      d.title = conv.solar.y + '년 ' + conv.solar.m + '월 ' + conv.solar.d + '일';
+      d.titleSub = wd + '요일 · 양력 ' + conv.solar.y + '년';
+      d.source = '음력 ' + lunarText;
+    } else {
+      d.label = '양력 → 음력 변환';
+      d.title = lunarText;
+      d.titleSub = '음력 ' + conv.lunar.y + '년';
+      d.source = '양력 ' + solarText;
+    }
+    return d;
+  }
+
+  function drawCard() {
+    var cv = $('#convCanvas');
+    var data = cardData();
+    if (!cv || !data || !window.YeonCard) return;
+    window.YeonCard.drawConvert(cv, data);
+    var box = $('#convCardStyles');
+    if (box) {
+      $$('.card-style', box).forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-style') === cardStyle));
+      });
+    }
+  }
+
+  function saveCard() {
+    var cv = $('#convCanvas');
+    if (!cv || !state.conv) return;
+    try {
+      var a = document.createElement('a');
+      a.download = '연_음력양력_' + iso(state.conv.solar) + '.png';
+      a.href = cv.toDataURL('image/png');
+      a.click();
+      toast('카드 이미지를 저장했습니다');
+    } catch (e) {
+      toast('이미지 저장을 지원하지 않는 브라우저입니다. 화면을 길게 눌러 저장해 주세요.');
+    }
+  }
+
+  function shareCardImage() {
+    var cv = $('#convCanvas');
+    if (!cv || !state.conv) return;
+    var doShare = function (blob) {
+      if (blob && navigator.canShare) {
+        var file;
+        try { file = new File([blob], 'yeon-lunar-solar.png', { type: 'image/png' }); } catch (e) { file = null; }
+        if (file && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], text: state.last ? state.last.text + '\n' + deepURL() : '' }).catch(function () {});
+          return;
+        }
+      }
+      saveCard();
+    };
+    if (cv.toBlob) cv.toBlob(doShare, 'image/png');
+    else saveCard();
   }
 
   /* ---------------- 변환 ---------------- */
@@ -183,8 +287,19 @@
   }
 
   /* ---------------- 공유·이동 ---------------- */
-  function shareURL() {
-    return location.origin + location.pathname + '?utm_source=share&utm_medium=msg';
+  /* 링크를 받은 사람이 같은 날짜·같은 방향의 변환 결과를 바로 보게 한다(?date=&mode=&leap=) */
+  function deepURL() {
+    var el = $('#convDate');
+    var date = parseDate(el ? el.value : '');
+    var q = new URLSearchParams();
+    if (date) {
+      q.set('date', iso({ y: date[0], m: date[1], d: date[2] }));
+      q.set('mode', state.mode);
+      if (state.mode === 'l2s' && $('#convLeap') && $('#convLeap').checked) q.set('leap', '1');
+    }
+    q.set('utm_source', 'share');
+    q.set('utm_medium', 'msg');
+    return location.origin + location.pathname + '?' + q.toString();
   }
   function copyText(t) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -223,8 +338,22 @@
   function wire() {
     var sh = $('#convShare');
     if (sh) sh.addEventListener('click', function () {
-      if (state.last) copyText(state.last.text + '\n' + shareURL());
+      if (state.last) copyText(state.last.text + '\n' + deepURL());
     });
+    var sv = $('#convSave');
+    if (sv) sv.addEventListener('click', saveCard);
+    var si = $('#convImgShare');
+    if (si) si.addEventListener('click', shareCardImage);
+    var box = $('#convCardStyles');
+    if (box) {
+      $$('.card-style', box).forEach(function (b) {
+        b.addEventListener('click', function () {
+          cardStyle = b.getAttribute('data-style');
+          try { localStorage.setItem('yeon.cardStyle', cardStyle); } catch (e) { /* 저장소를 막은 브라우저 */ }
+          drawCard();
+        });
+      });
+    }
     $$('[data-go]').forEach(function (a) {
       if (a.getAttribute('data-wired') === '1') return;
       a.setAttribute('data-wired', '1');
@@ -262,10 +391,20 @@
     if (f) f.addEventListener('submit', function (e) { e.preventDefault(); run(true); });
     try {
       var q = new URLSearchParams(location.search);
-      if (q.get('date')) { $('#convDate').value = q.get('date'); if (q.get('mode') === 's2l') setMode('s2l'); run(false); }
+      if (q.get('date')) {
+        setMode(q.get('mode') === 's2l' ? 's2l' : 'l2s');
+        $('#convDate').value = q.get('date');
+        var leapBox = $('#convLeap');
+        if (leapBox) leapBox.checked = q.get('leap') === '1';
+        run(false);
+      }
     } catch (e) { /* 구형 브라우저 */ }
     wire();
-    window.__CONV__ = { ready: true, run: run, state: state };
+    window.__CONV__ = {
+      ready: true, run: run, state: state,
+      card: { draw: drawCard, data: cardData, style: function () { return cardStyle; } },
+      deepURL: deepURL
+    };
   }
 
   document.addEventListener('DOMContentLoaded', boot);
