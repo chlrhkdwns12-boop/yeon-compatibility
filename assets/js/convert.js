@@ -234,6 +234,47 @@
     else saveCard();
   }
 
+  /* ---------------- 공유받은 사람 모드 ----------------
+   * 링크로 들어온 사람은 "음력→양력이 뭐지" 하는 소개가 아니라 방금 보낸 그 변환을 보러 온 사람이다.
+   * 그래서 ?date= 가 있으면 소개(히어로)를 접고, 결과가 첫 화면에 들어오게 위쪽을 줄인다.
+   * body.recv 로만 동작하므로 그냥 들어온 방문자 화면은 그대로다.
+   */
+  function recvLabel() {
+    var c = state.conv;
+    if (!c) return '';
+    return state.mode === 'l2s'
+      ? '음력 ' + c.lunar.y + '년 ' + (c.lunar.leap ? '윤' : '') + c.lunar.m + '월 ' + c.lunar.d + '일'
+      : '양력 ' + iso(c.solar);
+  }
+
+  function showRecv() {
+    document.body.classList.add('recv');
+    if ($('#recvBar')) return;
+    var anchor = $('.land .crumb') || $('.land .wrap');
+    if (!anchor || !anchor.parentNode) return;
+    var bar = document.createElement('div');
+    bar.className = 'recv-bar';
+    bar.id = 'recvBar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span class="recv-tag">공유받은 변환</span>'
+      + '<span class="recv-what"><b>' + esc(recvLabel()) + '</b>의 결과를 먼저 보여 드립니다</span>'
+      + '<button type="button" class="recv-own" id="recvOwn">내 생일로 바꾸기 ↓</button>';
+    anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    var own = $('#recvOwn');
+    if (own) own.addEventListener('click', function () {
+      var el = $('#convDate');
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(function () { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 260);
+    });
+  }
+
+  /* 다른 날짜로 직접 바꾸기 시작하면 "보내 주신 결과" 안내는 더 이상 맞지 않는다 */
+  function hideRecvBar() {
+    var bar = $('#recvBar');
+    if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+  }
+
   /* ---------------- 변환 ---------------- */
   function run(scroll) {
     clearErr();
@@ -386,9 +427,9 @@
       });
     });
     var btn = $('#convBtn');
-    if (btn) btn.addEventListener('click', function () { run(true); });
+    if (btn) btn.addEventListener('click', function () { hideRecvBar(); run(true); });
     var f = $('#convForm');
-    if (f) f.addEventListener('submit', function (e) { e.preventDefault(); run(true); });
+    if (f) f.addEventListener('submit', function (e) { e.preventDefault(); hideRecvBar(); run(true); });
     try {
       var q = new URLSearchParams(location.search);
       if (q.get('date')) {
@@ -397,13 +438,16 @@
         var leapBox = $('#convLeap');
         if (leapBox) leapBox.checked = q.get('leap') === '1';
         run(false);
+        // 변환이 실제로 됐을 때만 — 잘못된 날짜로 링크가 왔으면 소개 화면을 그대로 두고 오류를 보여 준다
+        if (state.last) showRecv();
       }
     } catch (e) { /* 구형 브라우저 */ }
     wire();
     window.__CONV__ = {
       ready: true, run: run, state: state,
       card: { draw: drawCard, data: cardData, style: function () { return cardStyle; } },
-      deepURL: deepURL
+      deepURL: deepURL,
+      recv: { active: function () { return document.body.classList.contains('recv'); } }
     };
   }
 

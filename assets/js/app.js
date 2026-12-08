@@ -827,11 +827,33 @@
     }
     if (!pre || !pre.a) return;
     fillPerson('A', pre.a);
-    if (pre.b) fillPerson('B', pre.b);
+    // 한 사람만 넘어온 경우(변환기·내 일주 보기)는 폼을 그대로 제출하면
+    // 첫 화면에 "두 사람의 생년월일을 모두 넣어 주세요" 오류가 뜬다. 대신 남은 한 칸을 안내한다.
+    var hasB = !!(pre.b && pre.b.y && pre.b.m && pre.b.d);
+    if (hasB) fillPerson('B', pre.b);
+    if (!hasB) {
+      showArriveNote(pre.rel);
+      return;
+    }
     var f = $('#fateForm');
     if (f) {
       if (f.requestSubmit) f.requestSubmit();
       else f.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  }
+
+  /* 변환기에서 넘어온 사람에게: 오류 대신 무엇이 채워졌고 무엇이 남았는지 */
+  function showArriveNote(rel) {
+    clearErr();
+    var note = $('#arriveNote');
+    if (note) note.classList.remove('hidden');
+    var bDate = $('#bDate');
+    if (bDate && bDate.closest) {
+      var box = bDate.closest('.person');
+      if (box) box.classList.add('need');
+      bDate.addEventListener('input', function () {
+        if (box) box.classList.remove('need');
+      }, { once: true });
     }
   }
 
@@ -888,6 +910,8 @@
       }
       state.compat = compat; state.report = report;
       saveSelfA();
+      var an = $('#arriveNote'); if (an) an.classList.add('hidden');
+      var need = document.querySelector('.person.need'); if (need) need.classList.remove('need');
       renderResult(compat, report);
     });
 

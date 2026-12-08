@@ -32,6 +32,45 @@
 }
 .share-note span{color:var(--muted);font-size:12px}
 
+/* 변환기·내 일주에서 궁합으로 넘어온 사람 — 첫 화면에 오류 대신 무엇이 채워졌는지 */
+.arrive-note{
+  font-size:12.5px;line-height:1.65;color:#EFE6D6;word-break:keep-all;
+  border:1px solid rgba(232,200,146,.3);border-radius:12px;
+  background:linear-gradient(165deg,rgba(232,200,146,.10),rgba(255,255,255,.015));
+  padding:10px 13px;margin:0 0 14px;
+}
+.arrive-note b{color:var(--gold);font-weight:600}
+.person.need{border-color:rgba(232,200,146,.5);box-shadow:0 0 0 1px rgba(232,200,146,.12) inset}
+.person.need .phead span{color:var(--gold)}
+
+/* ---------- 공유 링크로 들어온 사람 (body.recv) ----------
+   받은 사람은 소개가 아니라 방금 보낸 변환 결과를 보러 왔다.
+   소개(히어로)를 접고, 결과가 첫 화면 안에 들어오게 위쪽을 줄인다.
+   body.recv 는 convert.js가 ?date= 로 실제 변환이 됐을 때만 붙인다. */
+body.recv .land-grid > div:first-child{display:none}
+body.recv .land-grid{grid-template-columns:1fr;max-width:660px}
+body.recv .land .qsub{display:none}
+body.recv .land{padding-top:24px}
+.recv-bar{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  border:1px solid rgba(232,200,146,.3);border-radius:14px;
+  background:linear-gradient(165deg,rgba(232,200,146,.10),rgba(255,255,255,.015));
+  padding:11px 14px;margin:0 0 16px;font-size:12.5px;line-height:1.5;color:#E8E1F0;
+}
+.recv-tag{
+  flex:0 0 auto;font-size:10.5px;letter-spacing:.13em;color:var(--gold);
+  border:1px solid rgba(232,200,146,.42);border-radius:999px;padding:3px 9px;
+}
+.recv-what{word-break:keep-all}
+.recv-what b{color:#F5F0E8;font-weight:600}
+.recv-own{
+  margin-left:auto;background:none;border:0;padding:2px 0;cursor:pointer;
+  color:var(--gold);font-family:inherit;font-size:12px;
+  text-decoration:underline;text-underline-offset:3px;white-space:nowrap;
+}
+.recv-own:hover{color:#F5DFB4}
+@media(max-width:520px){.recv-own{margin-left:0}}
+
 /* ---------- 빠른 계산 카드 ---------- */
 .quick{padding:22px}
 .quick h2{font-family:var(--serif);font-size:19px;font-weight:600;margin:0 0 4px;word-break:keep-all}
