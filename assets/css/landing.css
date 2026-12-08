@@ -48,7 +48,7 @@
    소개(히어로)를 접고, 결과가 첫 화면 안에 들어오게 위쪽을 줄인다.
    body.recv 는 convert.js가 ?date= 로 실제 변환이 됐을 때만 붙인다. */
 body.recv .land-grid > div:first-child{display:none}
-body.recv .land-grid{grid-template-columns:1fr;max-width:660px}
+body.recv .land-grid{grid-template-columns:1fr;max-width:660px;margin:0 auto}
 body.recv .land .qsub{display:none}
 body.recv .land{padding-top:24px}
 .recv-bar{
