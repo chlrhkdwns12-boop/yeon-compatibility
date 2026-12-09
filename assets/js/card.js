@@ -17,6 +17,10 @@
   var SERIF = '"Noto Serif CJK KR","Noto Serif KR",serif';
   var SANS = '"Noto Sans CJK KR","Noto Sans KR",sans-serif';
 
+  // 카드 발치에 찍는 사이트 주소 — config.js 한 곳에서 온다(주소가 바뀌면 카드도 같이 바뀐다)
+  var SITE_URL = (window.YEON_CONFIG && window.YEON_CONFIG.siteUrl)
+    || 'chlrhkdwns12-boop.github.io/yeon-compatibility';
+
   /* 공유 카드 디자인 3종 — 같은 계산 결과를 '우주빛 / 한지 / 먹빛'으로 다르게 담는다 */
   var STYLES = {
     cosmic: {
@@ -211,13 +215,19 @@
     ctx.font = '400 21px ' + SANS;
     ctx.fillText(d.pillarNote || '해는 입춘, 달은 12절로 가릅니다', W / 2, noteY);
 
-    // 발치
+    // 발치 — 무엇으로 만든 카드인지(작게 두 줄), 그 아래 사이트 주소
+    //   카드는 이미지로만 돌아다니니, 받은 사람이 사이트를 찾아올 길을 카드 안에 둔다.
     ctx.fillStyle = P.foot;
-    ctx.font = '400 23px ' + SANS;
-    ctx.fillText(d.foot || '연(緣) · 음력·양력 변환기', W / 2, H - 168);
+    ctx.font = '400 20px ' + SANS;
+    ctx.fillText(d.foot || '연(緣) · 음력·양력 변환기', W / 2, H - 216);
     ctx.fillStyle = P.foot2;
-    ctx.font = '400 19px ' + SANS;
-    ctx.fillText(d.foot2 || '무료 · 가입 없음 · 브라우저에서만 계산', W / 2, H - 130);
+    ctx.font = '400 20px ' + SANS;
+    ctx.fillText(d.foot2 || '무료 · 가입 없음 · 브라우저에서만 계산', W / 2, H - 184);
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 74, H - 164); ctx.lineTo(W / 2 + 74, H - 164); ctx.stroke();
+    ctx.fillStyle = P.kw;
+    fitOne(ctx, SITE_URL, W - 240, 29, 18, '500', SANS);
+    ctx.fillText(SITE_URL, W / 2, H - 120);
 
     return true;
   }

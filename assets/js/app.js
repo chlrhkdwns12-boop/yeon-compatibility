@@ -7,6 +7,9 @@
   var M = window.ManSe, C = window.CONTENT, R = window.Report;
   var CFG = window.YEON_CONFIG || { price: 5000, priceLabel: '5,000원', priceShort: '5,000원', kmongUrl: '' };
 
+  // 카드 발치에 찍는 사이트 주소 — 카드는 이미지로만 돌아다니니 받은 사람이 돌아올 길을 카드에 둔다
+  var SITE_URL = CFG.siteUrl || 'chlrhkdwns12-boop.github.io/yeon-compatibility';
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -368,11 +371,13 @@
     ctx.fillStyle = P.kw;
     ctx.fillText(report.keywords.join('   ·   '), W / 2, kwY);
 
-    ctx.fillStyle = P.foot; ctx.font = '400 20px ' + sans;
-    ctx.fillText('연 · 두 사람 인연 읽기', W / 2, H - 160);
-    ctx.font = '400 18px ' + sans;
-    ctx.fillStyle = P.foot2;
-    ctx.fillText('무료 미리보기 · 첫 장', W / 2, H - 126);
+    ctx.fillStyle = P.foot2; ctx.font = '400 19px ' + sans;
+    ctx.fillText('연(緣) · 두 사람 인연 읽기 — 무료 미리보기 첫 장', W / 2, H - 190);
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 74, H - 168); ctx.lineTo(W / 2 + 74, H - 168); ctx.stroke();
+    ctx.fillStyle = P.kw;
+    fitOneLine(ctx, SITE_URL, W - 220, 30, 19, '500', sans);
+    ctx.fillText(SITE_URL, W / 2, H - 124);
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -520,7 +525,7 @@
       nameA: nA, nameB: nB, pairLine: pairLine, whoA: whoA, whoB: whoB,
       text: '오늘의 인연 한 줄 · ' + dateLabel + '\n' + pairLine.replace(/\s+/g, ' ')
         + '\n' + big + '\n' + sub + '\n' + chips.join(' · ')
-        + '\n연(緣) — 두 사람의 인연 읽기'
+        + '\n연(緣) — 두 사람의 인연 읽기 · ' + SITE_URL
     };
   }
 
@@ -602,16 +607,19 @@
     // 하단 정보 — 두 사람을 각각 한 줄씩, 이름이 있으면 이름부터
     ctx.fillStyle = P.summary;
     fitOneLine(ctx, out.chips[1], W - 200, 22, 16, '400', sans);
-    ctx.fillText(out.chips[1], W / 2, 838);
+    ctx.fillText(out.chips[1], W / 2, 806);
     fitOneLine(ctx, out.chips[2], W - 200, 22, 16, '400', sans);
-    ctx.fillText(out.chips[2], W / 2, 878);
+    ctx.fillText(out.chips[2], W / 2, 844);
     ctx.fillStyle = P.seal;
     ctx.font = '400 22px ' + sans;
-    ctx.fillText(out.chips[3] || '', W / 2, 920);
+    ctx.fillText(out.chips[3] || '', W / 2, 882);
 
-    ctx.fillStyle = 'rgba(245,240,232,.7)';
-    ctx.font = '400 20px ' + sans;
-    ctx.fillText('연(緣) — 두 사람의 인연 읽기', W / 2, 968);
+    // 발치 — 받은 사람이 사이트로 돌아올 길(주소)
+    ctx.strokeStyle = P.frame; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 74, 912); ctx.lineTo(W / 2 + 74, 912); ctx.stroke();
+    ctx.fillStyle = P.kw;
+    fitOneLine(ctx, SITE_URL, W - 200, 27, 16, '500', sans);
+    ctx.fillText(SITE_URL, W / 2, 952);
   }
 
   var dySelectedDate = null;
@@ -863,6 +871,8 @@
     if (pt) pt.innerHTML = String(CFG.price).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '<small>원</small>';
     var bb = $('#buyBtn');
     if (bb) bb.innerHTML = '크몽에서 전체 8장 결과지 받기 <span style="white-space:nowrap">(' + CFG.priceLabel + ')</span>';
+    var bt = $('#buyBtnTop');
+    if (bt) bt.innerHTML = '크몽에서 전체 8장 받기 <span style="white-space:nowrap">(' + CFG.priceLabel + ')</span>';
     var tag = $('#priceTagTop');
     if (tag) tag.textContent = '전체 8장 ' + CFG.priceLabel;
     var ver = $('#engineVer');
@@ -991,16 +1001,20 @@
       });
     }
 
-    $('#buyBtn').addEventListener('click', function () {
+    function goKmong() {
       if (CFG.kmongUrl) {
         window.open(CFG.kmongUrl, '_blank', 'noopener');
         return;
       }
       var h = $('#buyHint');
-      h.textContent = '크몽 상품 준비 중입니다. 아래 샘플 결과지에서 전체 8장 구성을 먼저 확인하세요.';
+      if (h) h.textContent = '크몽 상품 준비 중입니다. 아래 샘플 결과지에서 전체 8장 구성을 먼저 확인하세요.';
       toast('크몽 상품 준비 중입니다');
       openSample();
-    });
+    }
+
+    $('#buyBtn').addEventListener('click', goKmong);
+    var btop = $('#buyBtnTop');
+    if (btop) btop.addEventListener('click', goKmong);
 
     $('#openSample').addEventListener('click', openSample);
     $('#closeSample').addEventListener('click', closeSample);

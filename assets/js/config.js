@@ -15,8 +15,10 @@ window.YEON_CONFIG = {
   kmongUrl: 'https://kmong.com/gig/880760',
   // 크몽 판매자 아이디(안내 문구에만 쓰임)
   kmongSeller: '연(緣)',
+  // 공유 카드 발치에 찍는 주소 (프로토콜 없이 — 카드에 그대로 그린다)
+  siteUrl: 'chlrhkdwns12-boop.github.io/yeon-compatibility',
   // 결과지 버전 표기 (스모크 테스트가 이 값을 읽는다)
   version: 'v2026.11.27',
   // 갱신일
-  updated: '2026-12-03'
+  updated: '2026-12-10'
 };
