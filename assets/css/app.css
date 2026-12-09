@@ -268,7 +268,7 @@ h1 em::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;b
 .offer-strip .os-copy{min-width:0}
 .offer-strip b{display:block;font-family:var(--serif);font-size:16px;font-weight:600;color:var(--text)}
 .offer-strip span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
-.offer-strip .btn{white-space:nowrap}
+.offer-strip .btn{white-space:nowrap;width:auto;margin-top:0}
 @media(max-width:520px){.offer-strip .btn{width:100%}}
 .locked{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line-soft);background:rgba(255,255,255,.03)}
 .locked .inner{padding:22px;filter:blur(5.5px);opacity:.55;user-select:none;pointer-events:none}
