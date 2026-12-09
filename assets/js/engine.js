@@ -318,8 +318,8 @@
     var lackA = OH.filter(function (o) { return A.ohCount[o] === 0; });
     var lackB = OH.filter(function (o) { return B.ohCount[o] === 0; });
     var fill = 0, fillDetail = [];
-    lackA.forEach(function (o) { if (B.ohCount[o] >= 2) { fill += 5; fillDetail.push(B.displayName + subjectParticle(B.displayName) + ' ' + A.displayName + '의 ' + o + objectParticle(o) + ' 채움'); } });
-    lackB.forEach(function (o) { if (A.ohCount[o] >= 2) { fill += 5; fillDetail.push(A.displayName + subjectParticle(A.displayName) + ' ' + B.displayName + '의 ' + o + objectParticle(o) + ' 채움'); } });
+    lackA.forEach(function (o) { if (B.ohCount[o] >= 2) { fill += 5; fillDetail.push(subjectPhrase(B.displayName) + ' ' + A.displayName + '의 ' + o + objectParticle(o) + ' 채움'); } });
+    lackB.forEach(function (o) { if (A.ohCount[o] >= 2) { fill += 5; fillDetail.push(subjectPhrase(A.displayName) + ' ' + B.displayName + '의 ' + o + objectParticle(o) + ' 채움'); } });
     fill = Math.min(fill, 10);
     add('비어 있는 기운', fillDetail.length ? fillDetail.join(' · ') : '서로의 빈 자리를 크게 채우지는 못함',
       fill, fill > 0 ? 'fill' : 'none');
@@ -374,6 +374,15 @@
     var c = s.charCodeAt(s.length - 1);
     if (c >= 0xAC00 && c <= 0xD7A3) return ((c - 0xAC00) % 28) ? '이' : '가';
     return '가';
+  }
+
+  // 이름 + 주격 조사 — subjectParticle은 '나·너'에서 주어 전체(내가·네가)를 돌려주므로
+  //   이름을 이미 붙인 자리에서는 이 함수를 쓴다("나" + "내가" = "나내가"가 되지 않게).
+  function subjectPhrase(name) {
+    var s = String(name || '');
+    if (s === '나') return '내가';
+    if (s === '너') return '네가';
+    return s + subjectParticle(s);
   }
 
   function countYin(p) {

@@ -47,7 +47,7 @@
     var parts = order.map(function (o) { return o + ' ' + p.ohCount[o]; });
     var max = order.slice().sort(function (a, b) { return p.ohCount[b] - p.ohCount[a]; })[0];
     var min = order.slice().sort(function (a, b) { return p.ohCount[a] - p.ohCount[b]; })[0];
-    return parts.join(' · ') + ' — ' + max + '이 가장 넉넉하고 ' + min + '이 얇습니다.';
+    return parts.join(' · ') + ' — ' + iGa(max) + ' 가장 넉넉하고 ' + iGa(min) + ' 얇습니다.';
   }
 
   var OH_FACE = {
@@ -178,7 +178,7 @@
         return { type: 'para', title: t.title, text: t.p3 };
       }).concat([
         { type: 'quote', text: '끌림은 이유를 모를 때 더 강합니다. 이 장은 그 이유에 이름을 붙이는 작업입니다.' },
-        { type: 'p', text: A.displayName + '의 일간 ' + A.ilgan + '과 ' + B.displayName + '의 일간 ' + B.ilgan + '이 만나는 자리는 ' + (STEM_SENT[c.key.stem.type] || '각자의 자리') + '입니다. ' + (c.key.stem.type === 'hap' ? '천간합은 오래된 인연처럼 느껴지는 조합이라, 처음 만난 날부터 이미 아는 사람 같았을 것입니다.' : c.key.stem.type === 'saeng' ? '상생은 한 사람이 다른 사람의 기운을 살리는 조합이라, 함께 있으면 한쪽이 유난히 편안해집니다.' : c.key.stem.type === 'geuk' ? '상극은 불편하지만 자극이 있는 조합입니다. 상대에게 없는 것을 가진 사람에게 끌리는 것은 자연스러운 일입니다.' : '같은 기운은 설명이 필요 없는 조합입니다. 취향과 말투가 빨리 맞습니다.') }
+        { type: 'p', text: A.displayName + '의 일간 ' + waGwa(A.ilgan) + ' ' + B.displayName + '의 일간 ' + iGa(B.ilgan) + ' 만나는 자리는 ' + (STEM_SENT[c.key.stem.type] || '각자의 자리') + '입니다. ' + (c.key.stem.type === 'hap' ? '천간합은 오래된 인연처럼 느껴지는 조합이라, 처음 만난 날부터 이미 아는 사람 같았을 것입니다.' : c.key.stem.type === 'saeng' ? '상생은 한 사람이 다른 사람의 기운을 살리는 조합이라, 함께 있으면 한쪽이 유난히 편안해집니다.' : c.key.stem.type === 'geuk' ? '상극은 불편하지만 자극이 있는 조합입니다. 상대에게 없는 것을 가진 사람에게 끌리는 것은 자연스러운 일입니다.' : '같은 기운은 설명이 필요 없는 조합입니다. 취향과 말투가 빨리 맞습니다.') }
       ])
     });
 
@@ -188,12 +188,12 @@
       lead: '겉으로 보이는 모습과, 속에서 돌아가는 생각은 다릅니다. 이 장은 두 사람이 말하지 않고 넘기는 것들입니다.',
       blocks: [
         { type: 'para', title: A.displayName + '의 겉과 속',
-          text: '겉으로는 ' + C.stem[A.ilgan].one.split('.')[0] + '. 그런데 속에서는 ' + C.stem[A.ilgan].shadow + ' 그래서 ' + A.displayName + '이 조용해지는 날은 기분이 나빠서가 아니라, 정리하는 중인 날입니다.' },
+          text: '겉으로는 ' + C.stem[A.ilgan].one.split('.')[0] + '. 그런데 속에서는 ' + C.stem[A.ilgan].shadow + ' 그래서 ' + iGa(A.displayName) + ' 조용해지는 날은 기분이 나빠서가 아니라, 정리하는 중인 날입니다.' },
         { type: 'para', title: B.displayName + '의 겉과 속',
-          text: '겉으로는 ' + C.stem[B.ilgan].one.split('.')[0] + '. 그런데 속에서는 ' + C.stem[B.ilgan].shadow + ' 그래서 ' + B.displayName + '이 갑자기 선을 긋는 날은 갑자기 온 것이 아니라, 오래 쌓인 것입니다.' },
+          text: '겉으로는 ' + C.stem[B.ilgan].one.split('.')[0] + '. 그런데 속에서는 ' + C.stem[B.ilgan].shadow + ' 그래서 ' + iGa(B.displayName) + ' 갑자기 선을 긋는 날은 갑자기 온 것이 아니라, 오래 쌓인 것입니다.' },
         { type: 'list', label: '두 사람이 서로에게 바라는 것 (말로는 안 하는 것)', items: [
-          A.displayName + '은 확인을 원합니다. “괜찮아?” 한 마디면 충분한 날이 많습니다.',
-          B.displayName + '은 방해받지 않을 시간을 원합니다. 그 시간을 존중받으면 훨씬 부드러워집니다.',
+          eunNeun(A.displayName) + ' 확인을 원합니다. “괜찮아?” 한 마디면 충분한 날이 많습니다.',
+          eunNeun(B.displayName) + ' 방해받지 않을 시간을 원합니다. 그 시간을 존중받으면 훨씬 부드러워집니다.',
           '두 사람 모두 “먼저 연락하는 쪽”이 되기를 원하지만, 먼저 하면 지는 것 같아 참고 있습니다.'
         ] }
       ]
