@@ -224,6 +224,161 @@
     wireResult();
   }
 
+  /* ---------------- 결과: 한 사람 × 2027 정미년 (신년운세) ----------------
+   * sinyeon-2027.html — 내 띠(년지)와 정미년(미)의 관계 · 삼재 여부 · 일간 오행 한 줄.
+   * 값은 모두 엔진(engine.js branchRelation · pillars)이 낸 것을 그대로 쓴다.
+   */
+  var SINYEON = {
+    year: 2027, branch: 7,   // 정미년의 지지 = 미(未)
+    REL_LINE: {
+      yukhap: '정미년과 육합입니다. 열두 띠 중 가장 가까이 붙는 자리라, 사람과 일이 가까이에서 들어옵니다.',
+      samhap: '해·묘·미 삼합의 한 자리입니다. 같은 방향을 보고 힘을 보태는 해라, 함께하는 일이 풀립니다.',
+      same: '내 띠가 돌아오는 본명년입니다. 닮아서 편하고, 닮아서 부딪히니 속도를 한 번씩 늦추세요.',
+      hyeong: '축·술·미 삼형의 한 자리입니다. 예민한 곳을 서로 건드리기 쉬워, 말이 오가기 전에 한 번 쉬어 가세요.',
+      wonjin: '가까운데 설명이 안 되는 서운함이 남는 자리입니다. 말의 온도만 조절해도 달라집니다.',
+      chung: '정면으로 마주 보는 자리입니다. 다름이 크고, 그만큼 배울 것도 큰 해입니다.',
+      hae: '서로의 자리를 건드리기 쉬운 자리입니다. 먼저 물어보고 움직이면 한결 편합니다.',
+      none: '직접 얽히는 자리가 없는 담담한 해입니다. 무엇을 할지는 내가 정합니다.'
+    },
+    REL_SHORT: {
+      yukhap: '가까운 사람과 일이 함께 들어옵니다',
+      samhap: '같은 방향으로 힘을 보태는 해입니다',
+      same: '닮아서 편하고, 닮아서 부딪힙니다',
+      hyeong: '예민한 곳은 한 번 쉬어 가세요',
+      wonjin: '말의 온도만 조절해도 달라집니다',
+      chung: '다름이 크고, 배울 것도 큽니다',
+      hae: '서로의 자리를 먼저 물어보세요',
+      none: '무엇을 할지는 내가 정하는 해입니다'
+    },
+    // 삼합 묶음별 삼재 — 2027 정미년은 해묘미(돼지·토끼·양)의 날삼재
+    SAMJAE: [
+      { b: [11, 3, 7], tag: '날삼재', span: '2025~2027' },
+      { b: [2, 6, 10], next: '2028년' },
+      { b: [5, 9, 1], next: '2031년' },
+      { b: [8, 0, 4], next: '2034년' }
+    ],
+    OH_LINE: {
+      '목': '내가 먼저 표현하고 챙기는 해입니다. 다 내어주고 나서 비지 않게, 받는 연습을 함께 하세요.',
+      '화': '들떠 있던 감정이 가라앉고 관계가 제자리를 잡는 해입니다. 잠잠함을 무관심으로 오해하지 마세요.',
+      '토': '쌓아 온 것이 결실로 바뀌고 기반이 단단해지는 해입니다. 굳은 자리가 고집이 되지 않게 한 번씩 새로 물으세요.',
+      '금': '흔들리던 것이 단단해지고 두 사람 사이의 규칙이 정해지는 해입니다. 벌보다 약속을 먼저 두세요.',
+      '수': '하고 싶은 일이 더디게 풀려 답답함이 쌓이는 해입니다. 막힌 곳은 혼자 뚫지 말고 말로 물길을 내세요.'
+    },
+    OH_SHORT: { '목': '먼저 내어주는 해', '화': '감정이 가라앉는 해', '토': '쌓은 것이 결실이 되는 해', '금': '규칙이 정해지는 해', '수': '물길을 내는 해' }
+  };
+
+  function sinyeonInfo(P) {
+    var rel = M.branchRelation(SINYEON.branch, P.year.branch);
+    var relLabel = rel.points === 0 ? '관계 없음'
+      : rel.label + ' ' + (rel.points > 0 ? '+' : '−') + Math.abs(rel.points);
+    var grp = null;
+    SINYEON.SAMJAE.forEach(function (g) { if (!grp && g.b.indexOf(P.year.branch) >= 0) grp = g; });
+    var samjae = !!(grp && grp.tag);
+    var samjaeShort = samjae ? grp.tag : '아님';
+    var samjaeNote = samjae ? grp.span : ('다음 ' + ((grp && grp.next) || ''));
+    return {
+      rel: rel, relLabel: relLabel,
+      relLine: SINYEON.REL_LINE[rel.type] || SINYEON.REL_LINE.none,
+      relShort: SINYEON.REL_SHORT[rel.type] || SINYEON.REL_SHORT.none,
+      samjae: samjae, samjaeShort: samjaeShort, samjaeNote: samjaeNote,
+      grp: grp, benmyeong: P.year.branch === 7,
+      oh: P.ilganOH,
+      ohLine: SINYEON.OH_LINE[P.ilganOH] || '',
+      ohShort: SINYEON.OH_SHORT[P.ilganOH] || ''
+    };
+  }
+
+  function renderSinyeon(P) {
+    var out = $('#landOut');
+    var I = sinyeonInfo(P);
+    var yBranchH = M.BRANCH_H[SINYEON.branch] || '未';
+    var bH = M.BRANCH_H[P.year.branch] || '';
+    var who = esc(P.displayName);
+
+    out.innerHTML =
+      '<div class="top"><div class="ilju"><b>' + yBranchH + '</b><span>정미년</span></div>'
+      + '<div><p class="grade">' + esc(P.animal) + '띠 · 정미년과 ' + esc(I.relLabel) + '</p>'
+      + '<p class="who">' + who + ' · ' + P.solar.y + '년생 · 일간 ' + esc(P.ilgan) + '(' + esc(P.ilganOH) + ')'
+      + (I.benmyeong ? ' · 본명년' : '') + '</p></div></div>'
+      + '<p class="sum">' + esc(I.relLine) + '</p>'
+      + '<div class="duo">'
+      + '<div class="who-card"><b>2027년 삼재</b><div class="il">'
+      + (I.samjae ? esc(I.samjaeShort) + ' · ' + esc(I.samjaeNote) + ' 마지막 해' : '아닙니다 · ' + esc(I.samjaeNote) + '부터')
+      + '</div></div>'
+      + '<div class="who-card"><b>내 띠</b><div class="il">' + esc(P.animal) + ' (' + bH + ')<br>태어난 달 '
+      + esc(M.BRANCH[P.month.branch]) + '월 · 일주 ' + esc(M.toLabel(P.day)) + '</div></div>'
+      + '</div>'
+      + '<div class="land-note" style="margin:0 0 12px"><b>일간 ' + esc(P.ilgan) + '(' + esc(P.ilganOH) + ')로 보는 2027년</b> '
+      + esc(I.ohLine) + '</div>'
+      + '<div class="sy-canvas-wrap"><canvas id="syCanvas" width="1080" height="1350" aria-label="2027 신년운세 카드"></canvas></div>'
+      + '<div class="next"><button class="btn ghost" type="button" id="sySave">카드 이미지 저장</button>'
+      + '<button class="btn ghost" type="button" id="syShare">카드 보내기</button></div>'
+      + '<div class="next">'
+      + '<a class="btn primary" href="index.html#fateForm" data-go="1">이 생일로 두 사람 궁합 보기 <span aria-hidden="true">→</span></a>'
+      + '<button class="btn ghost" type="button" id="landShare">공유 문구 복사</button>'
+      + '</div>'
+      + '<p class="next-note">여기까지는 <b>무료</b> 계산입니다. 이 생일로 두 사람 궁합을 보면 <b>첫 장은 무료</b>, 전체 8장은 A4 10면 PDF <b>5,000원</b>입니다.'
+      + '<span>공유 카드와 문구에는 띠·관계·링크만 담기고, 생년월일은 담기지 않습니다.</span></p>';
+    out.classList.add('show');
+
+    state.last = {
+      kind: 'sinyeon',
+      text: P.displayName + '의 2027 정미년 — ' + P.animal + '띠, 정미년과 ' + I.relLabel
+        + ' · 삼재 ' + (I.samjae ? I.samjaeShort : '아님') + ' · 일간 ' + P.ilganOH + ', ' + I.ohShort
+        + '\n연(緣)에서 만세력으로 계산해 봤어. 너도 2027 띠 운세 볼래?'
+    };
+    wireSinyeon(P, I);
+    wireResult();   // 공유 문구 복사·궁합으로 이어받기(data-go) 연결
+  }
+
+  function wireSinyeon(P, I) {
+    var cv = $('#syCanvas');
+    var card = {
+      seed: 2027 + P.year.branch * 13 + P.day.stem * 7,
+      style: 'hanji',
+      label: '신년운세 · 2027 정미년',
+      source: (P.displayName && P.displayName !== '나') ? P.displayName + ' 님' : '2027 정미년',
+      title: P.animal + '띠',
+      titleSub: '정미년과 ' + I.relLabel,
+      lunarNote: '일간 ' + P.ilgan + '(' + P.ilganOH + ')' + (I.benmyeong ? ' · 본명년' : ''),
+      rows: [
+        { k: '내 띠', v: P.animal + ' (' + (M.BRANCH_H[P.year.branch] || '') + ')', note: '' },
+        { k: '삼재', v: I.samjae ? I.samjaeShort : '아님', note: I.samjae ? I.samjaeNote : ('다음 ' + I.samjaeNote.replace('다음 ', '')) },
+        { k: '일간', v: P.ilgan + '(' + P.ilganOH + ')', note: I.ohShort }
+      ],
+      pillarNote: I.relShort,
+      foot: '연(緣) · 2027 신년운세',
+      foot2: '무료 · 가입 없음 · 브라우저에서만 계산'
+    };
+    try { if (window.YeonCard && window.YeonCard.drawYear) window.YeonCard.drawYear(cv, card); } catch (e) { /* 카드 없이도 결과는 보인다 */ }
+
+    var save = $('#sySave');
+    if (save) save.addEventListener('click', function () {
+      try {
+        var a = document.createElement('a');
+        a.download = '연_2027신년운세_' + P.animal + '띠.png';
+        a.href = cv.toDataURL('image/png');
+        a.click();
+        toast('카드 이미지를 저장했습니다');
+      } catch (e) { toast('이미지 저장을 지원하지 않는 브라우저입니다. 화면을 캡처해 주세요.'); }
+    });
+
+    var sh = $('#syShare');
+    if (sh) sh.addEventListener('click', function () {
+      var msg = state.last ? state.last.text + '\n' + shareURL() : '';
+      cv.toBlob(function (blob) {
+        if (blob && navigator.canShare) {
+          var file = new File([blob], 'yeon-2027.png', { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: '2027 신년운세', text: msg }).catch(function () { /* 취소 */ });
+            return;
+          }
+        }
+        copyText(msg);
+      }, 'image/png');
+    });
+  }
+
   /* ---------------- 공유·이동 ---------------- */
   function shareURL() {
     var u = location.origin + location.pathname;
@@ -285,7 +440,7 @@
       a.name = a.name || L.nameA || '나';
       var P;
       try { P = M.pillars(a); } catch (err) { showErr(err.message || '음력 날짜를 확인해 주세요.'); return; }
-      renderSingle(P);
+      if (L.year) renderSinyeon(P); else renderSingle(P);
     } else {
       var b = readPerson('b');
       if (!b) { showErr('두 번째 사람의 생년월일도 넣어 주세요.'); return; }

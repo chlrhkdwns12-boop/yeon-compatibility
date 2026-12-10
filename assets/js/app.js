@@ -973,7 +973,11 @@
         if (navigator.canShare && blob) {
           var file = new File([blob], 'yeon-card.png', { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], title: '두 사람의 인연', text: state.report ? state.report.summary : '' }).catch(function () {});
+            // 카톡 공유 시트로 보낼 때도 사이트 주소를 글에 넣는다 — 받은 사람이 바로 눌러 올 수 있게
+            navigator.share({
+              files: [file], title: '두 사람의 인연',
+              text: (state.report ? state.report.summary + '\n' : '') + inviteURL()
+            }).catch(function () {});
             return;
           }
         }

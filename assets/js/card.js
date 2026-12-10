@@ -232,10 +232,115 @@
     return true;
   }
 
+  /* ---------------- 2027 신년운세 카드 (1080×1350) ----------------
+   * d = { style, seed, label, source, title, titleSub, lunarNote,
+   *       rows: [{k, v, note}], pillarNote, foot, foot2 }
+   * 값은 엔진이 낸 띠·지지 관계·삼재·일간만 넣는다(생년월일은 넣지 않는다).
+   */
+  function drawYear(cv, d) {
+    if (!cv || !cv.getContext) return false;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    var P = STYLES[d.style] || STYLES.hanji;
+    var rnd = seeded(d.seed || 2027);
+
+    ctx.clearRect(0, 0, W, H);
+    P.bg(ctx, W, H, rnd);
+
+    ctx.strokeStyle = P.frame; ctx.lineWidth = 2;
+    ctx.strokeRect(54, 54, W - 108, H - 108);
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.strokeRect(72, 72, W - 144, H - 144);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.seal;
+    ctx.font = '600 66px ' + SERIF;
+    ctx.fillText('緣', W / 2, 200);
+
+    ctx.fillStyle = P.sub;
+    ctx.font = '500 21px ' + SANS;
+    ctx.fillText('S I N Y E O N   2 0 2 7', W / 2, 250);
+
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 88, 280); ctx.lineTo(W / 2 + 88, 280); ctx.stroke();
+
+    ctx.fillStyle = P.sub;
+    ctx.font = '400 24px ' + SANS;
+    ctx.fillText(d.label || '신년운세 · 2027 정미년', W / 2, 348);
+
+    ctx.fillStyle = P.score;
+    fitOne(ctx, d.source || '', W - 300, 34, 22, '600', SERIF);
+    ctx.fillText(d.source || '', W / 2, 408);
+
+    ctx.fillStyle = P.name;
+    fitOne(ctx, d.title || '', W - 250, 74, 40, '600', SERIF);
+    ctx.fillText(d.title || '', W / 2, 512);
+
+    if (d.titleSub) {
+      ctx.fillStyle = P.sub;
+      ctx.font = '400 24px ' + SANS;
+      ctx.fillText(d.titleSub, W / 2, 562);
+    }
+    if (d.lunarNote) {
+      ctx.fillStyle = P.sub;
+      ctx.font = '400 22px ' + SANS;
+      ctx.fillText(d.lunarNote, W / 2, 602);
+    }
+
+    var rows = d.rows || [];
+    var x0 = 128, x1 = W - 128, top = 650, rh = 98, gap = 14;
+    rows.forEach(function (r, i) {
+      var y = top + i * (rh + gap);
+      ctx.fillStyle = P.panel;
+      roundRect(ctx, x0, y, x1 - x0, rh, 18); ctx.fill();
+      ctx.strokeStyle = P.panelLine; ctx.lineWidth = 1;
+      roundRect(ctx, x0, y, x1 - x0, rh, 18); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = P.sub;
+      ctx.font = '500 24px ' + SANS;
+      ctx.fillText(r.k, x0 + 32, y + rh / 2 + 9);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = P.name;
+      fitOne(ctx, r.v, 320, 42, 24, '600', SERIF);
+      ctx.fillText(r.v, W / 2 + 26, y + rh / 2 + 15);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = P.kw;
+      fitOne(ctx, r.note || '', 300, 23, 17, '400', SANS);
+      ctx.fillText(r.note || '', x1 - 32, y + rh / 2 + 9);
+    });
+    ctx.textAlign = 'center';
+
+    var noteY = top + rows.length * (rh + gap) + 44;
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 70, noteY - 30); ctx.lineTo(W / 2 + 70, noteY - 30); ctx.stroke();
+    ctx.fillStyle = P.foot;
+    ctx.font = '400 21px ' + SANS;
+    ctx.fillText(d.pillarNote || '해는 입춘, 달은 12절로 가릅니다', W / 2, noteY);
+
+    // 발치 — 무엇으로 만든 카드인지(작게 두 줄), 그 아래 사이트 주소
+    ctx.fillStyle = P.foot;
+    ctx.font = '400 20px ' + SANS;
+    ctx.fillText(d.foot || '연(緣) · 2027 신년운세', W / 2, H - 216);
+    ctx.fillStyle = P.foot2;
+    ctx.font = '400 20px ' + SANS;
+    ctx.fillText(d.foot2 || '무료 · 가입 없음 · 브라우저에서만 계산', W / 2, H - 184);
+    ctx.strokeStyle = P.frame2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 74, H - 164); ctx.lineTo(W / 2 + 74, H - 164); ctx.stroke();
+    ctx.fillStyle = P.kw;
+    fitOne(ctx, SITE_URL, W - 240, 29, 18, '500', SANS);
+    ctx.fillText(SITE_URL, W / 2, H - 120);
+
+    return true;
+  }
+
   window.YeonCard = {
     seeded: seeded,
     styles: STYLES,
     drawConvert: drawConvert,
+    drawYear: drawYear,
     fitOne: fitOne,
     SERIF: SERIF,
     SANS: SANS

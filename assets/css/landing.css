@@ -221,6 +221,10 @@ footer .sitelinks a:hover{color:var(--gold)}
 .conv-canvas-wrap canvas{display:block;width:100%;height:auto}
 .conv-card .share-actions .btn{flex:1 1 auto}
 
+/* ---------- 신년운세 카드 (2027 정미년) ---------- */
+.sy-canvas-wrap{margin:0 0 12px;padding:8px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,255,255,.03)}
+.sy-canvas-wrap canvas{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:10px}
+
 @media(max-width:520px){
   .quick .row2,.quick .row3{grid-template-columns:1fr}
   .land-out .duo{grid-template-columns:1fr}
